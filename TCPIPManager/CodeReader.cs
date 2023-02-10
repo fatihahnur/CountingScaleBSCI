@@ -242,7 +242,7 @@ namespace TCPIPManager
 
         private void SaveGlobalResult()
         {
-            if (Global.CurrentLotBatchNum == null || Global.CurrentLotBatchNum == String.Empty)
+            if (Global.CurrentLotBatchNum == null && Global.CurrentLotBatchNum == String.Empty)
             {
                 Global.CurrentLotBatchNum = Global.CurrentBatchNum;
             }

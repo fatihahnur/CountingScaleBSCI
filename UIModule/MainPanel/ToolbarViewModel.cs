@@ -389,6 +389,11 @@ namespace UIModule.MainPanel
         {
             ProductionMode();
         }
+
+        private void OnBoxChecking()
+        {
+            ProductionMode();
+        }
         public override void OnValidateLogin(bool IsAuthenticated)
         {
             if (IsAuthenticated)
@@ -441,6 +446,20 @@ namespace UIModule.MainPanel
             {
                 m_RegionManager.RequestNavigate(RegionNames.CenterContentRegion, navigatePath);
             }
+        }
+
+        private void Reset()
+        {
+            m_EventAggregator.GetEvent<CheckOperation>().Publish(true);
+            m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Running);
+            CloseDialog("");
+        }
+
+        private void Reset()
+        {
+            m_EventAggregator.GetEvent<CheckOperation>().Publish(true);
+            m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Running);
+            CloseDialog("");
         }
 
         void RaiseLoginPopup()
@@ -514,20 +533,6 @@ namespace UIModule.MainPanel
                         {
                             eStopView.Close();
                         });
-                    }
-
-                    EStopWinThread.Abort();
-                }
-                m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = $"{GetStringTableValue("User")} {m_CurrentUser.Username} {GetStringTableValue("LoggedOut")}." });
-                m_AuthService.CurrentUser.IsAuthenticated = false;
-                m_EventAggregator.GetEvent<ValidateLogin>().Publish(false);
-            }
-            else if (Command == "Start")
-            {
-                StartOperation();
-            }
-            else if (Command == "Stop")
-            {
                 Global.EndTrigger = true;
                 Application.Current.Dispatcher.Invoke(() =>
                 {
@@ -536,6 +541,143 @@ namespace UIModule.MainPanel
                     null);
                 });
             }
+        }
+
+                        m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Idle);
+                        ResetCounter();
+
+                    }
+                    else if (dialogResult == ButtonResult.No)
+                    {
+                        Reset();
+                        m_EventAggregator.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcContErrRtn });
+                    }
+                }
+                else
+                {
+                    m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Error);
+                    RaiseEndLotPopup();
+                }
+                CloseDialog("");
+            }
+        }
+
+        private void ResetCounter()
+        {
+            #region Code Reader
+            Global.CurrentContainerNum = String.Empty;
+            Global.CurrentBatchQuantity = 0;
+            Global.AccumulateCurrentBatchQuantity = 0;
+            Global.CurrentBoxQuantity = 0;
+            Global.CurrentBatchNum = String.Empty;
+            Global.CurrentLotBatchNum = String.Empty;
+            #endregion
+
+            #region Top Vision
+            Global.VisProductQuantity = 0f;
+            Global.VisProductCrtOrientation =0f;
+            Global.VisProductWrgOrientation = 0f;
+            Global.TopVisionEndLot = true;
+            Global.CodeReaderEndLot = true;
+            m_EventAggregator.GetEvent<TopVisionResultEvent>().Publish();
+            m_EventAggregator.GetEvent<OnCodeReaderEndResultEvent>().Publish();
+            #endregion
+        }
+
+                        m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Idle);
+                        ResetCounter();
+
+                    }
+                    else if (dialogResult == ButtonResult.No)
+                    {
+                        Reset();
+                        m_EventAggregator.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcContErrRtn });
+                    }
+                }
+                else
+                {
+                    m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Error);
+                    RaiseEndLotPopup();
+                }
+                CloseDialog("");
+            }
+        }
+
+        private void ResetCounter()
+        {
+            #region Code Reader
+            Global.CurrentContainerNum = String.Empty;
+            Global.CurrentBatchQuantity = 0;
+            Global.AccumulateCurrentBatchQuantity = 0;
+            Global.CurrentBoxQuantity = 0;
+            Global.CurrentBatchNum = String.Empty;
+            Global.CurrentLotBatchNum = String.Empty;
+            #endregion
+
+            #region Top Vision
+            Global.VisProductQuantity = 0f;
+            Global.VisProductCrtOrientation =0f;
+            Global.VisProductWrgOrientation = 0f;
+            Global.TopVisionEndLot = true;
+            Global.CodeReaderEndLot = true;
+            m_EventAggregator.GetEvent<TopVisionResultEvent>().Publish();
+            m_EventAggregator.GetEvent<OnCodeReaderEndResultEvent>().Publish();
+            #endregion
+        }
+
+                        m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Idle);
+                        ResetCounter();
+
+                    }
+                    else if (dialogResult == ButtonResult.No)
+                    {
+                        Reset();
+                        m_EventAggregator.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcContErrRtn });
+                    }
+                }
+                else
+                {
+                    m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Error);
+                    RaiseEndLotPopup();
+                }
+                CloseDialog("");
+            }
+        }
+
+        private void ResetCounter()
+        {
+            #region Code Reader
+            Global.CurrentContainerNum = String.Empty;
+            Global.CurrentBatchQuantity = 0;
+            Global.AccumulateCurrentBatchQuantity = 0;
+            Global.CurrentBoxQuantity = 0;
+            Global.CurrentBatchNum = String.Empty;
+            Global.CurrentLotBatchNum = String.Empty;
+            #endregion
+
+            #region Top Vision
+            Global.VisProductQuantity = 0f;
+            Global.VisProductCrtOrientation =0f;
+            Global.VisProductWrgOrientation = 0f;
+            Global.TopVisionEndLot = true;
+            Global.CodeReaderEndLot = true;
+            m_EventAggregator.GetEvent<TopVisionResultEvent>().Publish();
+            m_EventAggregator.GetEvent<OnCodeReaderEndResultEvent>().Publish();
+            #endregion
+        }
+
+            Global.CurrentLotBatchNum = String.Empty;
+            #endregion
+
+            #region Top Vision
+            Global.VisProductQuantity = 0f;
+            Global.VisProductCrtOrientation =0f;
+            Global.VisProductWrgOrientation = 0f;
+            Global.TopVisionEndLot = true;
+            Global.CodeReaderEndLot = true;
+            m_EventAggregator.GetEvent<TopVisionResultEvent>().Publish();
+            m_EventAggregator.GetEvent<OnCodeReaderEndResultEvent>().Publish();
+            #endregion
         }
 
         private void OnReconnectTCP(TCPDisplay tcp)
