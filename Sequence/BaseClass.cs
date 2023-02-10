@@ -167,6 +167,7 @@ namespace Sequence
             internal bool InitFail;
             internal bool ProcStart;
             internal bool ProcCodeReaderFail;
+            internal bool ProcContErrRtn;
             internal bool ProcVisFail;
             internal bool ProcSkip;
             internal bool ProcAbort;

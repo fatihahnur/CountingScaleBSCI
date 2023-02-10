@@ -12,6 +12,7 @@ namespace GreatechApp.Core.Enums
         OK,
         NG,
         NoBoxDetected,
+        Abort,
     }
 
     public enum inspectiontype

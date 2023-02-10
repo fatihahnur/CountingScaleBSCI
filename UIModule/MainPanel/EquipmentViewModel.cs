@@ -343,48 +343,14 @@ namespace UIModule.MainPanel
         {
             lock (m_SyncLog)
             {
+
+                if (Global.OverallResult != null && Global.CurrentLotBatchNum != null && Global.CurrentLotBatchNum != string.Empty)
                 {
-                    //create log directory V2
-                    string date = DateTime.Now.ToString("dd-MM-yyyy");
-                    string filePath = $"{m_SystemConfig.FolderPath.SoftwareResultLog}Log[{date}]\\";
-                    if (!Directory.Exists(filePath))
-                        Directory.CreateDirectory(filePath);
-
-                    if (Global.OverallResult!=null && Global.CurrentLotBatchNum !=null && Global.CurrentLotBatchNum !=string.Empty)
-                    {
-                        string filename = $"Batch {Global.CurrentLotBatchNum}.csv";
-                        filename = filePath + filename;
-
-                        var records = new List<ResultsDatalog>();
-                        records.Add(resultsDatalog);
-
-                        if (!File.Exists(filename.ToString()))
-                        {
-                            //create new .csv file and initialize the headers
-                            using (var writer = new StreamWriter(filename))
-                            using (var csv = new CsvWriter(writer, CultureInfo.InvariantCulture))
-                            {
-                                csv.Context.RegisterClassMap<ResultsDatalog.ResultsDatalogMap>();
-                                csv.WriteRecords(records);
-                            }
-                        }
-                        else
-                        {
-                            //append to .csv file
-                            var configList = new CsvConfiguration(CultureInfo.InvariantCulture)
-                            {
-                                HasHeaderRecord = false
-                            };
-
-                            using (var stream = File.Open(filename, FileMode.Append))
-                            using (var writer = new StreamWriter(stream))
-                            using (var csv = new CsvWriter(writer, configList))
-                            {
-                                csv.Context.RegisterClassMap<ResultsDatalog.ResultsDatalogMap>();
-                                csv.WriteRecords(records);
-                            }
-                        }
-                    }
+                    CreateLog(resultsDatalog);
+                }
+                else if ((Global.VisInspectResult == resultstatus.NoBoxDetected.ToString()) && (Global.CurrentLotBatchNum == null || Global.CurrentLotBatchNum == string.Empty))
+                {
+                    CreateLog(resultsDatalog);
                 }
             }
         }
@@ -470,7 +436,7 @@ namespace UIModule.MainPanel
                 CdResultBG = System.Windows.Media.Brushes.Transparent;
             }
         }
-        
+
         private void OnCodeReaderImg(BitmapImage img)
         {
             CodeReaderImage = img;
@@ -574,46 +540,44 @@ namespace UIModule.MainPanel
         #endregion
 
         #region Log
-        private void WriteSoftwareResultLog(Datalog log)
+        public void CreateLog(ResultsDatalog resultsDatalog)
         {
-            lock (m_SyncLog)
-            {
-                string executableName = System.IO.Path.GetDirectoryName(
-                         System.Reflection.Assembly.GetExecutingAssembly().GetName().CodeBase);
-                executableName = executableName.Replace("file:\\", string.Empty);
-                FileInfo executableFileInfo = new FileInfo(executableName);
-                string logDirectory = executableFileInfo.DirectoryName +
-                    m_SystemConfig.FolderPath.AppLog.Replace(@"..", string.Empty);
-                if (!Directory.Exists(logDirectory))
-                {
-                    // Create the station folder in AppData directory
-                    Directory.CreateDirectory(logDirectory);
-                }
+            //create log directory V2
+            string date = DateTime.Now.ToString("dd-MM-yyyy");
+            string filePath = $"{m_SystemConfig.FolderPath.SoftwareResultLog}Log[{date}]\\";
+            if (!Directory.Exists(filePath))
+                Directory.CreateDirectory(filePath);
 
-                // Write the log information to the file
-                FileStream fs = null;
-                StringBuilder fileName = new StringBuilder();
-                fileName.Append(m_SystemConfig.FolderPath.SoftwareResultLog).
-                    Append("Log[").Append(log.Date).Append("].log");
-                // Check whether this file exist.
-                // A new datalog file will be created for each day.
-                if (!File.Exists(fileName.ToString()))
+            string filename = $"Batch {Global.LotInitialBatchNo}.csv";
+            filename = filePath + filename;
+
+            var records = new List<ResultsDatalog>();
+            records.Add(resultsDatalog);
+
+            if (!File.Exists(filename.ToString()))
+            {
+                //create new .csv file and initialize the headers
+                using (var writer = new StreamWriter(filename))
+                using (var csv = new CsvWriter(writer, CultureInfo.InvariantCulture))
                 {
-                    fs = new FileStream(fileName.ToString(), FileMode.Create, FileAccess.Write);
+                    csv.Context.RegisterClassMap<ResultsDatalog.ResultsDatalogMap>();
+                    csv.WriteRecords(records);
                 }
-                else
+            }
+            else
+            {
+                //append to .csv file
+                var configList = new CsvConfiguration(CultureInfo.InvariantCulture)
                 {
-                    fs = new FileStream(fileName.ToString(), FileMode.Append, FileAccess.Write);
-                }
-                using (StreamWriter logWriter = new StreamWriter(fs))
+                    HasHeaderRecord = false
+                };
+
+                using (var stream = File.Open(filename, FileMode.Append))
+                using (var writer = new StreamWriter(stream))
+                using (var csv = new CsvWriter(writer, configList))
                 {
-                    StringBuilder logData = new StringBuilder();
-                    logData.Append(log.Date).Append(" | ").
-                        Append(log.Time).Append(" |").
-                        Append(log.MsgType).Append("| ").
-                        Append(log.MsgText);
-                    logWriter.WriteLine(logData.ToString());
-                    logWriter.Close();
+                    csv.Context.RegisterClassMap<ResultsDatalog.ResultsDatalogMap>();
+                    csv.WriteRecords(records);
                 }
             }
         }

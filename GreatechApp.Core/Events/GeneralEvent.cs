@@ -94,12 +94,12 @@
 
     }
 
-    public class CheckOperation: PubSubEvent<bool>
+    public class MachineOperation : PubSubEvent<SequenceEvent>
     {
 
     }
 
-    public class MachineOperation : PubSubEvent<SequenceEvent>
+    public class BoxChecking: PubSubEvent
     {
 
     }

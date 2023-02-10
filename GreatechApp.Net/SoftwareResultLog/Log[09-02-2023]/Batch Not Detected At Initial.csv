@@ -1,0 +1,20 @@
+User ID,User Level,Timestamp,Inspection Type,Total Quantity,Correct Orientation,Wrong Orientation,Inspection Type,Decoded Batch Quantity,Decoded Box Quantity,Accumulated Batch Quantity,Overall Result,Messages,Remarks,Approved By
+Admin,Admin,09-02-2023 | 14:11:51.118,TopVision,0,0,0,CodeReader,0,0,0,,,test3,Admin
+Admin,Admin,09-02-2023 | 14:26:02.796,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,test4,Admin
+Admin,Admin,09-02-2023 | 14:28:15.339,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,testno,Admin
+Admin,Admin,09-02-2023 | 14:45:02.937,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,test4,Admin
+Admin,Admin,09-02-2023 | 15:07:25.688,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,testnobox,Admin
+Admin,Admin,09-02-2023 | 15:10:59.722,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,testnobbox,Admin
+Admin,Admin,09-02-2023 | 15:24:46.788,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,firstnobox,Admin
+Admin,Admin,09-02-2023 | 15:25:22.278,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,firstno,Admin
+Admin,Admin,09-02-2023 | 15:26:07.895,TopVision,26,26,0,CodeReader,285,26,0,NG,BatchNotMatch,noreset,Admin
+Admin,Admin,09-02-2023 | 15:32:26.411,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,first,Admin
+Admin,Admin,09-02-2023 | 15:32:58.654,TopVision,26,26,0,CodeReader,285,26,0,NG,BatchNotMatch,tested batch,Admin
+Admin,Admin,09-02-2023 | 15:36:19.347,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,first,Admin
+Admin,Admin,09-02-2023 | 15:43:03.280,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,test1,Admin
+Admin,Admin,09-02-2023 | 16:21:07.023,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,end,Admin
+Admin,Admin,09-02-2023 | 16:21:34.383,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,end1,Admin
+Admin,Admin,09-02-2023 | 16:21:34.836,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,end1,Admin
+Admin,Admin,09-02-2023 | 16:21:35.204,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,end1,Admin
+Admin,Admin,09-02-2023 | 16:23:57.192,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,endobox1,Admin
+Admin,Admin,09-02-2023 | 16:24:13.239,TopVision,0,0,0,CodeReader,0,0,0,NoBoxDetected,NoBoxDetected,endnobox2,Admin

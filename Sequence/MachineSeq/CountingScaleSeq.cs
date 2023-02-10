@@ -139,6 +139,7 @@ namespace Sequence.MachineSeq
                                     case "BatchNotMatch":
                                         Global.ErrorMsg = ErrorCode.BatchNotMatch.ToString();
                                         RaiseVerificationError((int)ErrorCode.BatchNotMatch);
+                                        m_TmrDelay.Time_Out = 0.1f;
                                         m_SeqRsm[(int)RSM.Err] = SN.TriggerCodeReader;
                                         break;
 
@@ -152,6 +153,7 @@ namespace Sequence.MachineSeq
                                     case "ExceedTotalBatchQty":
                                         Global.ErrorMsg = ErrorCode.ExceedTotalBatchQty.ToString();
                                         RaiseVerificationError((int)ErrorCode.ExceedTotalBatchQty);
+                                        m_TmrDelay.Time_Out = 0.1f;
                                         m_SeqRsm[(int)RSM.Err] = SN.TriggerCodeReader;
                                         break;
                                 }
@@ -161,6 +163,7 @@ namespace Sequence.MachineSeq
                             else if (m_SeqFlag.ProcCodeReaderCont)
                             {
                                 m_SeqFlag.ProcCodeReaderCont = false;
+                                m_TmrDelay.Time_Out = 0.1f;
                                 m_SeqNum = SN.Begin;
                             }
                             break;
@@ -178,7 +181,15 @@ namespace Sequence.MachineSeq
 
                         #region Error Routine
                         case SN.ErrorRoutine:
-                            m_SeqNum = SN.WaitResumeError;
+                            if (m_TmrDelay.TimeOut())
+                            {
+                                if (m_SeqFlag.ProcContErrRtn)
+                                {
+                                    m_SeqFlag.ProcContErrRtn = false;
+                                    m_SeqNum = SN.WaitResumeError;
+                                    m_TmrDelay.Time_Out = 0.1f;
+                                }
+                            }
                             break;
 
                         case SN.WaitResumeError:
@@ -239,7 +250,11 @@ namespace Sequence.MachineSeq
                             m_FailType = sequence.FailType;
                             break;
                         case MachineOperationType.ProcContErrRtn:
+                            m_SeqFlag.ProcContErrRtn = true;
                             m_SeqNum = SN.ErrorRoutine;
+                            break;
+                        case MachineOperationType.ProcCont:
+                            m_SeqNum = SN.Begin;
                             break;
                     }
                 }

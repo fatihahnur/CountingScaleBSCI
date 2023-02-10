@@ -1,0 +1,5 @@
+User ID,User Level,Timestamp,Inspection Type,Total Quantity,Correct Orientation,Wrong Orientation,Inspection Type,Decoded Batch Quantity,Decoded Box Quantity,Accumulated Batch Quantity,Overall Result,Messages,Remarks,Approved By
+a,Admin,03-02-2023 | 15:08:36.076,TopVision,26,26,0,CodeReader,285,26,26,NG,BoxQtyNotMatch,a,Admin
+a,Admin,03-02-2023 | 15:37:38.289,TopVision,26,26,0,CodeReader,285,26,26,OK,N/A,N/A,N/A
+a,Admin,03-02-2023 | 15:42:34.929,TopVision,26,26,0,CodeReader,285,26,286,NG,ExceedTotalBatchQty,a,Admin
+a,Admin,03-02-2023 | 15:51:34.977,TopVision,26,26,0,CodeReader,285,26,286,NG,ExceedTotalBatchQty,a,Admin
