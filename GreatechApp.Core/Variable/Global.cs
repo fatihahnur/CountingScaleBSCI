@@ -29,6 +29,8 @@ namespace GreatechApp.Core.Variable
 
         // Sequence Initialization
         public static bool InitDone = false;
+        public static bool InitialStart = true;
+        public static bool FirstStart;
 
         //Error Recovery
         public static List<ErrRecovery> SkipRetest = new List<ErrRecovery>();
@@ -50,7 +52,7 @@ namespace GreatechApp.Core.Variable
         public static float VisProductWrgOrientation;
         public static string VisOverallResult;
         public static string VisInspectResult = resultstatus.PendingResult.ToString();
-        public static bool EndTrigger = false; 
+        public static bool EndTrigger = false; //enabling end button when no box detected by vision
 
         //Code Reader Result
         public static string CurrentContainerNum;
@@ -61,17 +63,21 @@ namespace GreatechApp.Core.Variable
         public static int CurrentBoxQuantity;
         public static int AccumulateCurrentBatchQuantity;
         public static bool ContAccumBatchQty = true;
-        public static string CodeReaderConnStatus = "Not Connected";
+        public static string CodeReaderConnStatus;
         public static string CodeReaderResult = resultstatus.PendingResult.ToString();
+        public static string Instructions = " ";
         public static string OverallResult;
         public static string CurrentLotBatchNum;
-       
+        public static bool CodeReaderBusy = false;
+
         //Error 
         public static string ErrorMsg;
         public static string Remarks;
         public static string ForceEndLotRemarks;
         public static string CurrentApprovalLevel;
         public static string ForceEndLotCurrentApprovalLevel;
+        public static bool ErrDialogIsClosed = true;
+        public static bool PassDialogIsClosed = true;
 
         //Recipe Parameter
         public static int MotionLoopCount;

@@ -30,7 +30,6 @@
                     </DataGrid>
                 </ScrollViewer>
             </Grid>
-            
         </GroupBox>
     </Grid>
 </UserControl>

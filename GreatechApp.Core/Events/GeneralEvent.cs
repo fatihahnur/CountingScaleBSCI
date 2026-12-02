@@ -5,6 +5,7 @@
     using Prism.Events;
     using System;
     using System.Collections.Generic;
+    using System.Collections.ObjectModel;
     using System.Windows.Media;
     using System.Windows.Media.Imaging;
 
@@ -54,23 +55,6 @@
     public class TopVisionResultEvent : PubSubEvent
     {
     }
-       
-    public class GetLiveImage : PubSubEvent
-    {
-
-    }
-    public class GetLiveVideo : PubSubEvent
-    {
-
-    }
-    public class StartGetLiveVideo : PubSubEvent
-    {
-
-    }
-    public class StartGetLiveImage : PubSubEvent
-    {
-
-    }
     public class FormCloseConnection : PubSubEvent
     {
 
@@ -83,11 +67,6 @@
     {
 
     }
-    public class SecsGemCntrlState : PubSubEvent<string>
-    {
-
-    }
-
     
     public class MachineState : PubSubEvent<MachineStateType>
     {
@@ -100,6 +79,11 @@
     }
 
     public class BoxChecking: PubSubEvent
+    {
+
+    }
+
+    public class RetryChecking : PubSubEvent
     {
 
     }
@@ -175,15 +159,13 @@
     {
         public LogMsgType MsgType { get; set; }
         public string MsgText { get; set; }
-
         public string DisplayView { get; set; }
     }
-
+    
     public class ResultlogEntity : PubSubEvent<ResultlogEntity>
     {
         public LogMsgType MsgType { get; set; }
         public string MsgText { get; set; }
-
         public string DisplayView { get; set; }
     }
 

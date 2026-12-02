@@ -13,6 +13,7 @@ using GreatechApp.Core.Variable;
 using GreatechApp.Services.Utilities;
 using Prism.Events;
 using Prism.Ioc;
+using Prism.Mvvm;
 using Prism.Services.Dialogs;
 using System;
 using System.Collections.Generic;
@@ -34,7 +35,7 @@ using System.Xml;
 
 namespace TCPIPManager
 {
-    public class CodeReader : ICodeReader, IDialogAware
+    public class CodeReader : BindableBase, ICodeReader, IDialogAware
     {
         #region Variable
         private readonly IDialogService m_DialogService;
@@ -62,14 +63,11 @@ namespace TCPIPManager
         {
             m_Events = eventAggregator;
             m_DialogService = dialogService;
-
             m_SystemConfig = (SystemConfig)ContainerLocator.Container.Resolve(typeof(SystemConfig));
-#if !SIMULATION
-            m_Events.GetEvent<RequestCodeReaderConnectionEvent>().Subscribe(ConnectCodeReader);
-#endif
+            //m_Events.GetEvent<RequestCodeReaderConnectionEvent>().Subscribe(ConnectCodeReader);
+            ConnectCodeReader();
             m_ShowDialog = (IShowDialog)ContainerLocator.Container.Resolve(typeof(IShowDialog));
             m_CultureResources = (CultureResources)ContainerLocator.Container.Resolve(typeof(CultureResources));
-
         }
         #endregion
 
@@ -99,20 +97,31 @@ namespace TCPIPManager
                 ResultTypes requested_result_types = ResultTypes.ReadXml | ResultTypes.Image | ResultTypes.ImageGraphics;
                 m_CodeReaderResults = new ResultCollector(m_CodeReader, requested_result_types);
                 m_CodeReaderResults.ComplexResultCompleted += Results_ComplexResultCompleted;
+                m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " ComplexResultCompleted in ConnectCodeReader" });
                 m_CodeReader.SetKeepAliveOptions(false, 3000, 1000);
                 m_CodeReader.Disconnect();
                 m_CodeReader.Connect(); // Uncomment it when connected with the code reader
                 m_CodeReader.SetResultTypes(requested_result_types);
-
             }
             catch (Exception ex)
             {
-                m_Events.GetEvent<OnCodeReaderDisconnectedEvent>().Publish();
+                Global.CodeReaderResult = resultstatus.ConnectCodeReader.ToString();
+
+                if (!Global.EndTrigger)
+                {
+                    m_Events.GetEvent<OnCodeReaderDisconnectedEvent>().Publish();
+                }
+                else
+                {
+                    Global.EndTrigger = false;
+                }
             }
         }
 
         public void AnalyseResult(string returnedresult)
         {
+            m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Analyse result method 1" });
+
             try
             {
                 string[] splitedresult = returnedresult.Split(new string[] { "\r\n" }, StringSplitOptions.None);
@@ -125,6 +134,11 @@ namespace TCPIPManager
                     Global.CurrentBoxQuantity = Int32.Parse(splitedresult[3]);
                     Global.CurrentBatchNum = splitedresult[4];
 
+                    m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = splitedresult[0] });
+                    m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = splitedresult[1] });
+                    m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = splitedresult[2] });
+                    m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = splitedresult[3] });
+                    m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = splitedresult[4] });
 
                     if (Global.LotInitialTotalBatchQuantity == 0)
                     {
@@ -138,17 +152,30 @@ namespace TCPIPManager
 
                     if (Global.CurrentBatchNum == Global.LotInitialBatchNo)
                     {
+                        if (!Global.FirstStart)
+                        {
+                            Global.ErrorMsg = resultstatus.StartLot.ToString();
+                            SaveGlobalResult();
+                            m_Events.GetEvent<ResultLoggingEvent>().Publish(m_resultsDatalog);
+                            m_resultsDatalog.ClearAll();
+                        }
+                        else
+                        {
+                            Global.FirstStart = false;
+                        }
+
                         if (Global.CurrentBoxQuantity == Global.VisProductQuantity)
                         {
+
                             Global.AccumulateCurrentBatchQuantity = Global.AccumulateCurrentBatchQuantity + Global.CurrentBoxQuantity;
-                            // Exceed Total Batch Quantity
+
+                            //Exceed Total Batch Quantity
                             if (Global.AccumulateCurrentBatchQuantity > Global.LotInitialTotalBatchQuantity)
                             {
                                 Global.CodeReaderResult = resultstatus.NG.ToString();
                                 Global.OverallResult = Global.CodeReaderResult;
                                 m_Events.GetEvent<OnCodeReaderEndResultEvent>().Publish();
                                 m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcCodeReaderFail, FailType = "ExceedTotalBatchQty" });
-
                             }
                             //OK result
                             else
@@ -159,7 +186,7 @@ namespace TCPIPManager
                                 SaveGlobalResult();
                                 m_Events.GetEvent<ResultLoggingEvent>().Publish(m_resultsDatalog);
                                 m_resultsDatalog.ClearAll();
-
+                                CloseDialog("");
                                 if (Global.AccumulateCurrentBatchQuantity == Global.LotInitialTotalBatchQuantity)
                                 {
                                     ButtonResult dialogResult = m_ShowDialog.Show
@@ -168,8 +195,13 @@ namespace TCPIPManager
                                     if (dialogResult == ButtonResult.Yes)
                                     {
                                         m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.EndLotComp });
-                                        m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = "Endlot" + Global.CurrentBatchNum });
+                                        m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = "Endlot is pressed: " + Global.CurrentBatchNum });
                                         m_Events.GetEvent<MachineState>().Publish(MachineStateType.Idle);
+                                        Global.OverallResult = string.Empty;
+                                        Global.ErrorMsg = resultstatus.EndLot.ToString();
+                                        SaveGlobalResult();
+                                        m_Events.GetEvent<ResultLoggingEvent>().Publish(m_resultsDatalog);
+                                        m_resultsDatalog.ClearAll();
                                         ResetCounter();
                                         CloseDialog("");
                                     }
@@ -181,27 +213,36 @@ namespace TCPIPManager
                                         m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcCodeReaderCont });
                                         CloseDialog("");
                                     }
+                                    Global.FirstStart = true;
                                 }
                                 else
                                 {
                                     Global.CurrentBoxCount++;
-                                    ButtonResult dialogResult = m_ShowDialog.Show(DialogIcon.Question, GetDialogTableValue("PassResult"), GetDialogTableValue("OKResult") + " " + Global.CurrentBoxCount, ButtonResult.OK, ButtonResult.Abort);
-                          
-                                    if (dialogResult == ButtonResult.OK)
+
+                                    if (Global.ErrDialogIsClosed)
                                     {
-                                        Reset();
-                                        m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcCodeReaderCont });
                                         CloseDialog("");
-                                    }
-                                    else if (dialogResult == ButtonResult.Abort)
-                                    {
-                                        Application.Current.Dispatcher.Invoke(() =>
+
+                                        ButtonResult dialogResult = m_ShowDialog.Show(DialogIcon.Question, GetDialogTableValue("PassResult"), GetDialogTableValue("OKResult") + " " + Global.CurrentBoxCount, ButtonResult.OK, ButtonResult.Abort);
+
+                                        if (dialogResult == ButtonResult.OK)
                                         {
-                                            m_DialogService.ShowDialog(DialogList.NormalEndLotView.ToString(),
-                                            new DialogParameters($"message={""}"),
-                                            null);
-                                        });
+                                            Reset();
+                                            m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcCodeReaderCont });
+                                            CloseDialog("");
+                                        }
+                                        else if (dialogResult == ButtonResult.Abort)
+                                        {
+                                            Global.OverallResult = resultstatus.Abort.ToString();
+                                            Application.Current.Dispatcher.Invoke(() =>
+                                            {
+                                                m_DialogService.ShowDialog(DialogList.NormalEndLotView.ToString(),
+                                                new DialogParameters($"message={""}"),
+                                                null);
+                                            });
+                                        }
                                     }
+                                    Global.FirstStart = true;
                                 }
                             }
                         }
@@ -213,6 +254,7 @@ namespace TCPIPManager
                             m_Events.GetEvent<OnCodeReaderEndResultEvent>().Publish();
                             m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcCodeReaderFail, FailType = "BoxQtyNotMatch" });
                         }
+                        Global.FirstStart = true;
                     }
                     //Incorrect Batch No
                     else
@@ -222,27 +264,49 @@ namespace TCPIPManager
                         m_Events.GetEvent<OnCodeReaderEndResultEvent>().Publish();
                         m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcCodeReaderFail, FailType = "BatchNotMatch" });
                     }
+                    Global.FirstStart = true;
                 }
                 //Missing Result
                 else
                 {
-                    Global.CodeReaderResult = resultstatus.NG.ToString();
+                    Global.CodeReaderResult = resultstatus.RetryResult.ToString();
                     Global.OverallResult = Global.CodeReaderResult;
+
+                    if (!Global.EndTrigger)
+                    {
+                        m_Events.GetEvent<OnCodeReaderEndResultEvent>().Publish();
+                        m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcCodeReaderCont });
+                    }
+                    else
+                    {
+                        Global.EndTrigger = false;
+                    }
+                    m_Events.GetEvent<RetryChecking>().Publish();
+                    Global.FirstStart = true;
+                }
+                temp = false;
+                Global.CodeReaderBusy = false;
+            }
+            catch (Exception)
+            {
+                Global.CodeReaderResult = resultstatus.InvalidFormat.ToString();
+                Global.OverallResult = Global.CodeReaderResult;
+
+                if (!Global.EndTrigger)
+                {
                     m_Events.GetEvent<OnCodeReaderEndResultEvent>().Publish();
                     m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcCodeReaderCont });
                 }
-                temp = false;
+                else
+                {
+                    Global.EndTrigger = false;
+                }
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, ex.Source);
-            }
-
         }
 
         private void SaveGlobalResult()
         {
-            if (Global.CurrentLotBatchNum == null && Global.CurrentLotBatchNum == String.Empty)
+            if (Global.CurrentLotBatchNum == null || Global.CurrentLotBatchNum == String.Empty)
             {
                 Global.CurrentLotBatchNum = Global.CurrentBatchNum;
             }
@@ -253,8 +317,56 @@ namespace TCPIPManager
                 Global.Remarks = "N/A";
                 Global.CurrentApprovalLevel = "N/A";
             }
+            else if (Global.OverallResult == " ")
+            {
+                Global.ErrorMsg = "EndLot";
+            }
 
-
+            if (Global.ErrorMsg == resultstatus.EndLot.ToString())
+            {
+                m_resultsDatalog.DecodeBatchQuantity = string.Empty;
+                m_resultsDatalog.DecodeBoxQuantity = string.Empty;
+                m_resultsDatalog.DecodeAccuQuantity = string.Empty;
+                m_resultsDatalog.OverallResult = string.Empty;
+                m_resultsDatalog.VisTotalPrdQty = string.Empty;
+                m_resultsDatalog.VisCorrectOrient = string.Empty;
+                m_resultsDatalog.VisWrongOrient = string.Empty;
+                m_resultsDatalog.CodeReader = string.Empty;
+                m_resultsDatalog.TopVision = string.Empty;
+                m_resultsDatalog.ErrorMessage = "EndLot";
+                m_resultsDatalog.Remarks = string.Empty;
+                m_resultsDatalog.ApprovedBy = string.Empty;
+            }
+            else if (Global.ErrorMsg == resultstatus.StartLot.ToString())
+            {
+                m_resultsDatalog.DecodeBatchQuantity = string.Empty;
+                m_resultsDatalog.DecodeBoxQuantity = string.Empty;
+                m_resultsDatalog.DecodeAccuQuantity = string.Empty;
+                m_resultsDatalog.OverallResult = string.Empty;
+                m_resultsDatalog.VisTotalPrdQty = string.Empty;
+                m_resultsDatalog.VisCorrectOrient = string.Empty;
+                m_resultsDatalog.VisWrongOrient = string.Empty;
+                m_resultsDatalog.CodeReader = string.Empty;
+                m_resultsDatalog.TopVision = string.Empty;
+                m_resultsDatalog.ErrorMessage = "StartLot";
+                m_resultsDatalog.Remarks = string.Empty;
+                m_resultsDatalog.ApprovedBy = string.Empty;
+            }
+            else
+            {
+                m_resultsDatalog.CodeReader = inspectiontype.CodeReader.ToString();
+                m_resultsDatalog.TopVision = inspectiontype.TopVision.ToString();
+                m_resultsDatalog.DecodeBatchQuantity = Global.CurrentBatchQuantity.ToString();
+                m_resultsDatalog.DecodeBoxQuantity = Global.CurrentBoxQuantity.ToString();
+                m_resultsDatalog.DecodeAccuQuantity = Global.AccumulateCurrentBatchQuantity.ToString();
+                m_resultsDatalog.OverallResult = Global.OverallResult.ToString();
+                m_resultsDatalog.VisTotalPrdQty = Global.VisProductQuantity.ToString();
+                m_resultsDatalog.VisCorrectOrient = Global.VisProductCrtOrientation.ToString();
+                m_resultsDatalog.VisWrongOrient = Global.VisProductWrgOrientation.ToString();
+                m_resultsDatalog.ErrorMessage = Global.ErrorMsg;
+                m_resultsDatalog.Remarks = Global.Remarks;
+                m_resultsDatalog.ApprovedBy = Global.CurrentApprovalLevel;
+            }
             m_resultsDatalog.UserId = Global.UserId;
             m_resultsDatalog.UserLvl = Global.UserLvl;
             DateTime currentTime = DateTime.Now;
@@ -263,18 +375,6 @@ namespace TCPIPManager
             m_resultsDatalog.Date = currentTime.ToString("d", dateFormat);
             m_resultsDatalog.Time = currentTime.ToString("HH:mm:ss.fff", DateTimeFormatInfo.InvariantInfo);
             m_resultsDatalog.Timestamp = m_resultsDatalog.Date + " | " + m_resultsDatalog.Time;
-            m_resultsDatalog.CodeReader = inspectiontype.CodeReader.ToString();
-            m_resultsDatalog.DecodeBatchQuantity = Global.CurrentBatchQuantity;
-            m_resultsDatalog.DecodeBoxQuantity = Global.CurrentBoxQuantity;
-            m_resultsDatalog.DecodeAccuQuantity = Global.AccumulateCurrentBatchQuantity;
-            m_resultsDatalog.OverallResult = Global.OverallResult;
-            m_resultsDatalog.TopVision = inspectiontype.TopVision.ToString();
-            m_resultsDatalog.VisTotalPrdQty = Global.VisProductQuantity;
-            m_resultsDatalog.VisCorrectOrient = Global.VisProductCrtOrientation;
-            m_resultsDatalog.VisWrongOrient = Global.VisProductWrgOrientation;
-            m_resultsDatalog.ErrorMessage = Global.ErrorMsg;
-            m_resultsDatalog.Remarks = Global.Remarks;
-            m_resultsDatalog.ApprovedBy = Global.CurrentApprovalLevel;
         }
 
         public void TriggerCodeReader()
@@ -285,12 +385,26 @@ namespace TCPIPManager
                 m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcCodeReaderCont });
 #else
                 m_CodeReader.SendCommand("TRIGGER ON");
+                m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " SendCommand: Trigger ON" });
+                m_CodeReader.DefaultTimeout = 6000;
+                m_CodeReader.SendCommand("TRIGGER OFF");
+                m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " SendCommand: Trigger OFF" });
 #endif
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                MessageBox.Show("Failed to send TRIGGER ON/OFF commands: " + ex.ToString());
-                m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception during TriggerCodeReader CodeReader connection state:" + " " + Global.CodeReaderConnStatus });
+                m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception during TriggerCodeReader CodeReader: " + "  " + "Current Code Reader Connection State:" + "  " + Global.CodeReaderConnStatus });
+                Global.CodeReaderResult = resultstatus.TriggerCodeReader.ToString();
+
+                if (!Global.EndTrigger)
+                {
+                    m_Events.GetEvent<OnCodeReaderEndResultEvent>().Publish();
+                    m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcCodeReaderCont });
+                }
+                else
+                {
+                    Global.EndTrigger = false;
+                }
             }
         }
 
@@ -323,12 +437,19 @@ namespace TCPIPManager
                     return full_string_node.InnerText;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                MessageBox.Show("Failed to send TRIGGER ON/OFF commands: " + ex.ToString());
-                m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception during GetReadStringFromResultXml CodeReader connection state:" + " " + Global.CodeReaderConnStatus });
-            }
+                Global.CodeReaderResult = resultstatus.TriggerCodeReader.ToString();
 
+                if (!Global.EndTrigger)
+                {
+                    m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception during GetReadStringFromResultXml CodeReader connection state:" + " " + Global.CodeReaderConnStatus });
+                }
+                else
+                {
+                    Global.EndTrigger = false;
+                }
+            }
             return "";
         }
 
@@ -494,7 +615,6 @@ namespace TCPIPManager
                     graphics.DrawImage(image, destRect, 0, 0, image.Width, image.Height, GraphicsUnit.Pixel, wrapMode);
                 }
             }
-
             return destImage;
         }
 
@@ -503,19 +623,21 @@ namespace TCPIPManager
         #region Events
         private void OnSystemConnected(object sender, System.EventArgs args)
         {
+            Global.CodeReaderConnStatus = "Connected";
             m_Events.GetEvent<OnCodeReaderConnectedEvent>().Publish();
-           // m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " OnSystemConnected - CodeReader connection state:" + " " + Global.CodeReaderConnStatus });
         }
 
         private void OnSystemDisconnected(object sender, System.EventArgs args)
         {
+            Global.CodeReaderConnStatus = "Disconnected";
             m_Events.GetEvent<OnCodeReaderDisconnectedEvent>().Publish();
-           // m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " OnSystemDisconnected - CodeReader connection state:" + " " + Global.CodeReaderConnStatus });
 
         }
 
         private void Results_ComplexResultCompleted(object sender, ComplexResult complexResult)
         {
+            m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Results_ComplexResultCompleteds" });
+
             if (temp == false)
             {
                 temp = true;
@@ -526,17 +648,17 @@ namespace TCPIPManager
 
         public bool CanCloseDialog()
         {
-            throw new NotImplementedException();
+            return true;
         }
 
         public void OnDialogClosed()
         {
-            throw new NotImplementedException();
+            Global.PassDialogIsClosed = true;
         }
 
         public void OnDialogOpened(IDialogParameters parameters)
         {
-            throw new NotImplementedException();
+            Global.PassDialogIsClosed = false;
         }
         #endregion
     }

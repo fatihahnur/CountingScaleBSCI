@@ -18,6 +18,8 @@ using System.IO;
 using System.Windows.Media.Imaging;
 using System.Threading;
 using System.Collections.ObjectModel;
+using System.Windows;
+using System.Globalization;
 
 namespace TCPIPManager
 {
@@ -34,8 +36,6 @@ namespace TCPIPManager
         private readonly IEventAggregator m_Events;
         private float m_MaxQuantity;
         public ObservableCollection<ProductQuantityParameter> ProductQuantityLimit;
-
-
         #endregion
 
         #region Constructor
@@ -43,15 +43,38 @@ namespace TCPIPManager
         public InSightVision(IEventAggregator eventAggregator)
         {
             m_Events = eventAggregator;
-
             m_SystemConfig = (SystemConfig)ContainerLocator.Container.Resolve(typeof(SystemConfig));
 #if !SIMULATION
             m_Events.GetEvent<RequestVisionConnectionEvent>().Subscribe(ConnectVision);
+            OnRequestVisConnEvent();
 #endif
             m_InsightV1.ResultsChanged += new System.EventHandler(InsightV1_ResultsChanged);
             m_InsightV1.StateChanged += new Cognex.InSight.CvsStateChangedEventHandler(InsightV1_StateChanged);
         }
         #endregion
+
+        private void OnRequestVisConnEvent()
+        {
+            switch (m_InsightV1.State)
+            {
+                case CvsInSightState.Offline:
+                    VisConnectionStatus(true, false, true, "Connected Successfully in Offline mode...");
+                    break;
+                case CvsInSightState.Online:
+                    VisConnectionStatus(true, false, true, "Connected");
+                    break;
+                case CvsInSightState.NotConnected:
+
+#if !SIMULATION
+                    VisConnectionStatus(false, true, false, "Disconnected");
+                    ConnectVision();
+                    break;
+#else
+                    VisConnectionStatus(true, false, true, "Connected");
+                    break;
+#endif  
+            }
+        }
 
         #region Method
         public void ConnectVision()
@@ -62,26 +85,13 @@ namespace TCPIPManager
                 m_topvisIp = sysCfg.NetworkDevices[0].IPAddress;
                 m_InsightV1.Connect(m_topvisIp, "admin", "", true, false);
                 m_InsightV1.SoftOnline = true;
-
-                switch (m_InsightV1.State)
-                {
-                    case CvsInSightState.Offline:
-                        VisConnectionStatus(true, false, true, "Connected Successfully in Offline mode...");
-                        break;
-                    case CvsInSightState.Online:
-                        VisConnectionStatus(true, false, true, "Connected");
-                        break;
-                    case CvsInSightState.NotConnected:
-                        VisConnectionStatus(false, true, false, "Disconnected");
-                        break;
-                }
             }
             catch (CvsInSightLockedException ex)
             {
                 // The sensor has been software-locked, preventing a connection.
                 // Display a message and consume the exception.
                 VisConnectionStatus(false, true, false, "Disconnected");
-                MachineBase.ShowMessage(ex);
+                Global.VisInspectResult = resultstatus.VisConnectionLocked.ToString();
                 m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception1 Vision connection state:" + " " + m_InsightV1.State.ToString() });
             }
             catch (CvsSensorAlreadyConnectedException ex)
@@ -89,7 +99,7 @@ namespace TCPIPManager
                 // Someone is already connected to this sensor.
                 // Display a message and consume the exception.
                 VisConnectionStatus(false, true, false, "Disconnected");
-                MachineBase.ShowMessage(ex);
+                Global.VisInspectResult = resultstatus.VisExistingConnection.ToString();
                 m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception2 Vision connection state:" + " " + m_InsightV1.State.ToString() });
             }
             catch (CvsInvalidLogonException ex)
@@ -98,13 +108,13 @@ namespace TCPIPManager
                 // to find out more about the exception.
                 if (ex.IsInvalidUsername)
                 {
-                    MachineBase.ShowMessage(ex);
+                    Global.VisInspectResult = resultstatus.VisInvalidLogon.ToString();
                     m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception3a Vision connection state:" + " " + m_InsightV1.State.ToString() });
                 }
-                else
+                else //reconfirm for exception
                 {
                     VisConnectionStatus(false, true, false, "Disconnected");
-                    MachineBase.ShowMessage(ex);
+                    Global.VisInspectResult = resultstatus.VisInvalidLogon.ToString();
                     m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception3b Vision connection state:" + " " + m_InsightV1.State.ToString() });
                 }
             }
@@ -113,14 +123,14 @@ namespace TCPIPManager
                 // Unable to successfully connect to the sensor.
                 // Display a message and consume the exception.
                 VisConnectionStatus(false, true, false, "Disconnected");
-                MachineBase.ShowMessage(ex);
+                Global.VisInspectResult = resultstatus.VisNetworkException.ToString();
                 m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception4 Vision connection state:" + " " + m_InsightV1.State.ToString() });
             }
             catch (Exception ex)
             {
                 // Consume any other exception that may occur
                 VisConnectionStatus(false, true, false, "Disconnected");
-                MachineBase.ShowMessage(ex);
+                Global.VisInspectResult = resultstatus.VisOtherException.ToString();
                 m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception5 Vision connection state:" + " " + m_InsightV1.State.ToString() });
             }
         }
@@ -155,14 +165,23 @@ namespace TCPIPManager
 #if SIMULATION
                 m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcVisCont, ContType = "TriggerCodeReader" });
 #else
-                m_InsightV1.ManualAcquire(); // Request a new acquisition to generate new results // capture Image *remember to check in-sight whether the spread sheet view is set to "Manual"
+                m_InsightV1.ManualAcquire(); // Request a new acquisition to generate new results // capture Image *remember to check in-sight whether the spread sheet view is set to "Manual
 #endif
                 allowVisResultchg = true;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                MachineBase.ShowMessage(ex);
+                Global.VisInspectResult = resultstatus.TriggerVision.ToString();
                 m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception during TriggerVisCapture Vision connection state:" + " " + m_InsightV1.State.ToString() });
+
+                if (!Global.EndTrigger)
+                {
+                    m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcVisCont, ContType = "ReTriggerVis" });
+                }
+                else
+                {
+                    Global.EndTrigger = false;
+                }
             }
         }
 
@@ -187,9 +206,9 @@ namespace TCPIPManager
 
                 m_Events.GetEvent<TopVisionImage>().Publish(VisionImage);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                MachineBase.ShowMessage(ex);
+                Global.VisInspectResult = resultstatus.ImageException.ToString();
             }
         }
 
@@ -214,7 +233,6 @@ namespace TCPIPManager
                     graphics.DrawImage(image, destRect, 0, 0, image.Width, image.Height, GraphicsUnit.Pixel, wrapMode);
                 }
             }
-
             return destImage;
         }
         #endregion
@@ -251,7 +269,7 @@ namespace TCPIPManager
                                 Global.VisInspectResult = resultstatus.NoBoxDetected.ToString();
                                 if (!Global.EndTrigger)
                                 {
-                                     m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcVisCont, ContType = "ReTriggerVis" });
+                                    m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcVisCont, ContType = "ReTriggerVis" });
                                 }
                                 else
                                 {
@@ -280,28 +298,25 @@ namespace TCPIPManager
                     m_Events.GetEvent<BoxChecking>().Publish();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                MachineBase.ShowMessage(ex);
-                m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Exception during Insight-ResultChanged Vision connection state:" + " " + m_InsightV1.State.ToString() });
+                Global.VisInspectResult = resultstatus.FailTriggerVision.ToString();
+                m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = "Have not receive any results from Cognex Vision Camera within time period.\n" + "  " + "Connection to Cognex Vision is:" + m_InsightV1.State.ToString() + "." + "  " + " Proceed with sequence: Trigger Vision " });
+               
+                if (!Global.EndTrigger)
+                {
+                    m_Events.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcVisCont, ContType = "ReTriggerVis" });
+                }
+                else
+                {
+                    Global.EndTrigger = false;
+                }
             }
         }
 
         private void InsightV1_StateChanged(object sender, CvsStateChangedEventArgs e)
         {
-            switch (m_InsightV1.State)
-            {
-                case CvsInSightState.Offline:
-                    VisConnectionStatus(true, false, true, "Connected Successfully in Offline mode...");
-                    break;
-                case CvsInSightState.Online:
-                    VisConnectionStatus(true, false, true, "Connected");
-                    break;
-                case CvsInSightState.NotConnected:
-                    VisConnectionStatus(false, true, false, "Disconnected");
-                    ConnectVision();
-                    break;
-            }
+            OnRequestVisConnEvent();
             m_Events.GetEvent<DatalogEntity>().Publish(new DatalogEntity { DisplayView = m_Title, MsgType = LogMsgType.Info, MsgText = " Vision connection state:" + " " + m_InsightV1.State.ToString() });
         }
         #endregion

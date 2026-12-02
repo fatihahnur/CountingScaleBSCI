@@ -141,8 +141,8 @@ namespace DialogManager.ErrorMsg
         public string remarks
         {
             get { return m_remarks; }
-            set 
-            { 
+            set
+            {
                 SetProperty(ref m_remarks, value);
                 Global.Remarks = value;
             }
@@ -219,7 +219,7 @@ namespace DialogManager.ErrorMsg
                     else
                     {
                         btnYesEnable = false;
-                        ErrMessage = "Enter Remarks";                    
+                        ErrMessage = "Enter Remarks";
                     }
                 }
                 else
@@ -252,8 +252,13 @@ namespace DialogManager.ErrorMsg
             if (Command == "EndLot")
             {
                 m_EventAggregator.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.EndLotComp });
-                m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = "Endlot" + Global.LotInitialBatchNo });
+                m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = "Endlot is pressed: " + Global.LotInitialBatchNo });
                 m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Idle);
+                Global.OverallResult = string.Empty;
+                Global.ErrorMsg = resultstatus.EndLot.ToString();
+                SaveGlobalResult();
+                m_EventAggregator.GetEvent<ResultLoggingEvent>().Publish(m_resultsDatalog);
+                m_resultsDatalog.ClearAll();
                 ResetCounter();
             }
             else if (Command == "Continue")
@@ -311,6 +316,40 @@ namespace DialogManager.ErrorMsg
                 Global.CurrentApprovalLevel = "N/A";
             }
 
+            if (Global.OverallResult == " ")
+            {
+                Global.ErrorMsg = "EndLot";
+            }
+
+            if (Global.ErrorMsg == resultstatus.EndLot.ToString())
+            {
+                m_resultsDatalog.DecodeBatchQuantity = string.Empty;
+                m_resultsDatalog.DecodeBoxQuantity = string.Empty;
+                m_resultsDatalog.DecodeAccuQuantity = string.Empty;
+                m_resultsDatalog.OverallResult = string.Empty;
+                m_resultsDatalog.VisTotalPrdQty = string.Empty;
+                m_resultsDatalog.VisCorrectOrient = string.Empty;
+                m_resultsDatalog.VisWrongOrient = string.Empty;
+                m_resultsDatalog.ErrorMessage = "EndLot";
+                m_resultsDatalog.CodeReader = string.Empty;
+                m_resultsDatalog.TopVision = string.Empty;
+            }
+            else
+            {
+                m_resultsDatalog.CodeReader = inspectiontype.CodeReader.ToString();
+                m_resultsDatalog.TopVision = inspectiontype.TopVision.ToString();
+                m_resultsDatalog.DecodeBatchQuantity = Global.CurrentBatchQuantity.ToString();
+                m_resultsDatalog.DecodeBoxQuantity = Global.CurrentBoxQuantity.ToString();
+                m_resultsDatalog.DecodeAccuQuantity = Global.AccumulateCurrentBatchQuantity.ToString();
+                m_resultsDatalog.OverallResult = Global.OverallResult.ToString();
+                m_resultsDatalog.VisTotalPrdQty = Global.VisProductQuantity.ToString();
+                m_resultsDatalog.VisCorrectOrient = Global.VisProductCrtOrientation.ToString();
+                m_resultsDatalog.VisWrongOrient = Global.VisProductWrgOrientation.ToString();
+                m_resultsDatalog.ErrorMessage = Global.ErrorMsg;
+                m_resultsDatalog.Remarks = Global.Remarks;
+                m_resultsDatalog.ApprovedBy = Global.CurrentApprovalLevel;
+            }
+
             m_resultsDatalog.UserId = Global.UserId;
             m_resultsDatalog.UserLvl = Global.UserLvl;
             DateTime currentTime = DateTime.Now;
@@ -319,18 +358,6 @@ namespace DialogManager.ErrorMsg
             m_resultsDatalog.Date = currentTime.ToString("d", dateFormat);
             m_resultsDatalog.Time = currentTime.ToString("HH:mm:ss.fff", DateTimeFormatInfo.InvariantInfo);
             m_resultsDatalog.Timestamp = m_resultsDatalog.Date + " | " + m_resultsDatalog.Time;
-            m_resultsDatalog.CodeReader = inspectiontype.CodeReader.ToString();
-            m_resultsDatalog.DecodeBatchQuantity = Global.CurrentBatchQuantity;
-            m_resultsDatalog.DecodeBoxQuantity = Global.CurrentBoxQuantity;
-            m_resultsDatalog.DecodeAccuQuantity = Global.AccumulateCurrentBatchQuantity;
-            m_resultsDatalog.OverallResult = Global.OverallResult;
-            m_resultsDatalog.TopVision = inspectiontype.TopVision.ToString();
-            m_resultsDatalog.VisTotalPrdQty = Global.VisProductQuantity;
-            m_resultsDatalog.VisCorrectOrient = Global.VisProductCrtOrientation;
-            m_resultsDatalog.VisWrongOrient = Global.VisProductWrgOrientation;
-            m_resultsDatalog.ErrorMessage = Global.ErrorMsg;
-            m_resultsDatalog.Remarks = Global.Remarks;
-            m_resultsDatalog.ApprovedBy = Global.CurrentApprovalLevel;
         }
 
         #endregion

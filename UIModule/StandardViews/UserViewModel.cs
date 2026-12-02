@@ -186,32 +186,106 @@
         #region Method
         private void UserOperation(string Command)
         {
+            //if (Command == "Add")
+            //{
+            //    bool isValidEntry = m_SQLOperation.IsValidEntry(UserCollection, UserID);
+            //    bool isEmptyEntry = !string.IsNullOrEmpty(UserID) && !string.IsNullOrEmpty(UserName) && !string.IsNullOrEmpty(UserPass) && UserLevel > 0;
+            //    if (isValidEntry && isEmptyEntry)
+            //    {
+            //        UserStatus = m_SQLOperation.AddUser(UserID, UserName, UserLevel, UserPass) ? $"{DialogTable.SuccessAddNewUser} : {UserID}" : $"{DialogTable.FailAddNewUser} : {UserID}";
+            //        m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = $"{GetStringTableValue("User")} {m_CurrentUser.Username} {GetStringTableValue("AddUser")} : {UserID}" });
+            //        RefreshDatabase();
+            //    }
+            //    else
+            //    {
+            //        UserStatus = !isValidEntry ? $"{DialogTable.User} : {UserID} {DialogTable.alreadyexistindatabase}. " : $"{DialogTable.InputEmpty}";
+            //    }
+            //}
+            //else if (Command == "Delete")
+            //{
+            //    string currentuser = m_AuthService.CurrentUser.Username;
+            //    if (currentuser != UserCollection[SelectedIndex].User_ID)
+            //    {
+            //        ACL.UserLevel currentuserlvl = m_AuthService.CurrentUser.UserLevel;
+            //        if (currentuserlvl == ACL.UserLevel.Admin)
+            //        {
+            //            ButtonResult buttonResult = m_ShowDialog.Show(DialogIcon.Question, GetDialogTableValue("AskConfirmDeleteUser"));
+
+            //            if (buttonResult == ButtonResult.Yes)
+            //            {
+            //                UserStatus = m_SQLOperation.DeleteUser(UserCollection[SelectedIndex].User_ID) ? $"{DialogTable.SuccessdeleteUser} : {UserCollection[SelectedIndex].User_ID}" : $"{DialogTable.FaildeleteUser} : {UserCollection[SelectedIndex].User_ID}";
+            //                m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = $"{GetStringTableValue("User")} {m_CurrentUser.Username} {GetStringTableValue("Delete")} : {UserCollection[SelectedIndex].User_ID}" });
+            //                RefreshDatabase();
+            //            }
+            //        }
+            //    }
+            //}
+            //else if (Command == "Update")
+            //{
+            //    if (EUserPass == EUserCPass)
+            //    {
+            //        UserStatus = m_SQLOperation.EditUser(EUserID, EUserName, EUserLevel, EUserPass) ? $"{DialogTable.SuccessupdateUser} : {EUserID}" : $"{DialogTable.FailupdateUser} : {EUserID}";
+            //        m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = $"{GetStringTableValue("User")} {m_CurrentUser.Username} {GetStringTableValue("UpdateUser")}: {EUserID}" });
+            //        RefreshDatabase();
+            //    }
+            //    else
+            //    {
+            //        UserStatus = DialogTable.BothPassNotMatch;
+            //    }
+            //}
             if (Command == "Add")
             {
                 bool isValidEntry = m_SQLOperation.IsValidEntry(UserCollection, UserID);
-                bool isEmptyEntry = !string.IsNullOrEmpty(UserID) && !string.IsNullOrEmpty(UserName) && !string.IsNullOrEmpty(UserPass) && UserLevel > 0;
-                if (isValidEntry && isEmptyEntry)
+                bool isEmptyEntry = !string.IsNullOrEmpty(UserID) && !string.IsNullOrEmpty(UserName) && !string.IsNullOrEmpty(UserPass) && UserLevel >= 0;
+                if (isValidEntry && isEmptyEntry && UserPass == UserCPass)
                 {
                     UserStatus = m_SQLOperation.AddUser(UserID, UserName, UserLevel, UserPass) ? $"{DialogTable.SuccessAddNewUser} : {UserID}" : $"{DialogTable.FailAddNewUser} : {UserID}";
                     m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = $"{GetStringTableValue("User")} {m_CurrentUser.Username} {GetStringTableValue("AddUser")} : {UserID}" });
                     RefreshDatabase();
+                    ClearData();
                 }
-                else
+                else if (UserPass != UserCPass)
+                {
+                    UserStatus = DialogTable.BothPassNotMatch;
+                }
+                else if (!isValidEntry || !isEmptyEntry)
                 {
                     UserStatus = !isValidEntry ? $"{DialogTable.User} : {UserID} {DialogTable.alreadyexistindatabase}. " : $"{DialogTable.InputEmpty}";
+                    ClearData();
                 }
             }
             else if (Command == "Delete")
             {
-                ButtonResult buttonResult = m_ShowDialog.Show(DialogIcon.Question, GetDialogTableValue("AskConfirmDeleteUser"));
+                string currentuser = m_AuthService.CurrentUser.Username;
+                bool IsNotDelete = m_SQLOperation.IsNotDelete(UserCollection, UserID);
+                if (currentuser != UserCollection[SelectedIndex].User_ID)
+                {
+                    ACL.UserLevel currentusers = m_AuthService.CurrentUser.UserLevel;
 
-
-                    if(buttonResult == ButtonResult.Yes)
+                    if (currentusers == ACL.UserLevel.Admin)
                     {
-                        UserStatus = m_SQLOperation.DeleteUser(UserCollection[SelectedIndex].User_ID) ? $"{DialogTable.SuccessdeleteUser} : {UserCollection[SelectedIndex].User_ID}" : $"{DialogTable.FaildeleteUser} : {UserCollection[SelectedIndex].User_ID}";
+                        ButtonResult buttonResult = m_ShowDialog.Show(DialogIcon.Question, GetDialogTableValue("AskConfirmDeleteUser"));
+
+                        if (buttonResult == ButtonResult.Yes)
+                        {
+                            UserStatus = m_SQLOperation.DeleteUser(UserCollection[SelectedIndex].User_ID) ? $"{DialogTable.SuccessdeleteUser} : {UserCollection[SelectedIndex].User_ID}" : $"{DialogTable.FaildeleteUser} : {UserCollection[SelectedIndex].User_ID}";
+                            m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = $"{GetStringTableValue("User")} {m_CurrentUser.Username} {GetStringTableValue("Delete")} : {UserCollection[SelectedIndex].User_ID}" });
+                            RefreshDatabase();
+                        }
+                    }
+                    else
+                    {
+                        UserStatus = !IsNotDelete ? $"{DialogTable.User} : {UserID} {DialogTable.FaildeleteUser}. " : $"{DialogTable.FaildeleteUser}";
                         m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = $"{GetStringTableValue("User")} {m_CurrentUser.Username} {GetStringTableValue("Delete")} : {UserCollection[SelectedIndex].User_ID}" });
                         RefreshDatabase();
                     }
+                }
+                else
+                {
+                    UserStatus = !IsNotDelete ? $"{DialogTable.User} : {UserID} {DialogTable.FaildeleteUser}. " : $"{DialogTable.FaildeleteUser}";
+                    m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = $"{GetStringTableValue("User")} {m_CurrentUser.Username} {GetStringTableValue("Delete")} : {UserCollection[SelectedIndex].User_ID}" });
+                    RefreshDatabase();
+                }
             }
             else if (Command == "Update")
             {
@@ -220,6 +294,7 @@
                     UserStatus = m_SQLOperation.EditUser(EUserID, EUserName, EUserLevel, EUserPass) ? $"{DialogTable.SuccessupdateUser} : {EUserID}" : $"{DialogTable.FailupdateUser} : {EUserID}";
                     m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = $"{GetStringTableValue("User")} {m_CurrentUser.Username} {GetStringTableValue("UpdateUser")}: {EUserID}" });
                     RefreshDatabase();
+                    ClearData();
                 }
                 else
                 {
@@ -250,6 +325,18 @@
 
             m_DBContext.TblAccessControl.Load();
             AccessCtrlCollection = m_DBContext.TblAccessControl.Local.ToObservableCollection();
+        }
+
+        private void ClearData()
+        {
+            UserID = string.Empty;
+            UserName = string.Empty;
+            UserPass = string.Empty;
+            UserCPass = string.Empty;
+            EUserID = string.Empty;
+            EUserName = string.Empty;
+            EUserPass = string.Empty;
+            EUserCPass = string.Empty;
         }
         #endregion
 

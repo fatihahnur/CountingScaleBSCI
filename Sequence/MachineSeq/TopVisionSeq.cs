@@ -58,11 +58,13 @@ namespace Sequence.MachineSeq
                     {
                         #region Running Routine
                         case SN.BeginTopVision:
+                            Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Next Sequence:" + SN.TriggerVis.ToString() });
                             m_SeqNum = SN.TriggerVis;
                             break;
 
                         case SN.TriggerVis:
                             InsightVision.TriggerVisCapture();
+                            Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Next Sequence:" + SN.EOS.ToString() });
                             m_SeqNum = SN.EOS;
                             break;
                             #endregion

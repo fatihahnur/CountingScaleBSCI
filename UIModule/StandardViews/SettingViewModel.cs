@@ -79,8 +79,6 @@
                 if (m_AuthService.CheckAccess(ACL.Setting) && m_AuthService.CurrentUser.IsAuthenticated)
                 {
                     return true;
-
-
                 }
                 return false;
             }

@@ -150,7 +150,6 @@ namespace DialogManager.ErrorMsg
             EndLotCommand = new DelegateCommand(RaiseEndLotPopup);
             AlarmDetail = new AlarmParameter();
         }
-
         #endregion
 
         #region Access Implementation
@@ -160,44 +159,50 @@ namespace DialogManager.ErrorMsg
         #region Method
         private void Reset()
         {
-            m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Running);
             CloseDialog("");
+            m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Running);
         }
 
         private void OperationMethod(string Command)
         {
-            if (Command == "OK")
-            {
-                Reset();
-                m_EventAggregator.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcContErrRtn });
-            }
-            else if (Command == "EndLot")
+            if (Global.PassDialogIsClosed)
             {
                 CloseDialog("");
 
-                ButtonResult dialogResult = m_ShowDialog.Show(DialogIcon.Question, GetDialogTableValue("EndLot"), GetDialogTableValue("AskConfirmEndLot") + " " + Global.LotInitialBatchNo, ButtonResult.Yes, ButtonResult.No);
-
-                if (dialogResult == ButtonResult.Yes) //lot ended
-                {
-                    if (Global.VisInspectResult == "NG") // for wrong and exceed
-                    {
-                        m_EventAggregator.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.EndLotComp });
-                        m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = "Endlot" + Global.LotInitialBatchNo });
-                        m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Idle);
-                        ResetCounter();
-                    }
-                    else if (Global.CodeReaderResult == "NG") //for unequal
-                    {
-                        m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Error);
-                        RaiseEndLotPopup();
-                    }
-                    CloseDialog("");
-                }
-                else if (dialogResult == ButtonResult.No) //reset and return same error
+                if (Command == "OK")
                 {
                     Reset();
+                   // Global.ErrDialogIsClosed = true;
                     m_EventAggregator.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcContErrRtn });
+                }
+                else if (Command == "EndLot")
+                {
                     CloseDialog("");
+
+                    ButtonResult dialogResult = m_ShowDialog.Show(DialogIcon.Question, GetDialogTableValue("EndLot"), GetDialogTableValue("AskConfirmEndLot") + " " + Global.LotInitialBatchNo, ButtonResult.Yes, ButtonResult.No);
+
+                    if (dialogResult == ButtonResult.Yes) //lot ended
+                    {
+                        if (Global.VisInspectResult == "NG") // for wrong and exceed
+                        {
+                            m_EventAggregator.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.EndLotComp });
+                            m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = "Endlot is pressed: " + Global.LotInitialBatchNo });
+                            m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Idle);
+                            ResetCounter();
+                        }
+                        else if (Global.CodeReaderResult == "NG") //for unequal
+                        {
+                            m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Error);
+                            RaiseEndLotPopup();
+                        }
+                        CloseDialog("");
+                    }
+                    else if (dialogResult == ButtonResult.No) //reset and return same error
+                    {
+                        Reset();
+                        m_EventAggregator.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CountingScaleSeq, MachineOpr = MachineOperationType.ProcContErrRtn });
+                        CloseDialog("");
+                    }
                 }
             }
         }
@@ -262,11 +267,12 @@ namespace DialogManager.ErrorMsg
 
         public virtual void OnDialogClosed()
         {
-
+            Global.ErrDialogIsClosed = true;
         }
 
         public virtual void OnDialogOpened(IDialogParameters parameters)
         {
+            Global.ErrDialogIsClosed = false;
             string[] split = parameters.GetValue<string>("message").Split(';');
 
             AlarmDetail.Module = (SQID)Enum.Parse(typeof(SQID), split[8]);

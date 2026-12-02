@@ -39,12 +39,12 @@ namespace GreatechApp.Core.Modal
         public string UserLvl { get; set; }
         public string TopVision { get; set; }
         public string CodeReader { get; set; }
-        public float VisTotalPrdQty { get; set; }
-        public float VisCorrectOrient { get; set; }
-        public float VisWrongOrient { get; set; }
-        public int DecodeBatchQuantity { get; set; }
-        public int DecodeBoxQuantity { get; set; }
-        public int DecodeAccuQuantity { get; set; }
+        public string VisTotalPrdQty { get; set; }
+        public string VisCorrectOrient { get; set; }
+        public string VisWrongOrient { get; set; }
+        public string DecodeBatchQuantity { get; set; }
+        public string DecodeBoxQuantity { get; set; }
+        public string DecodeAccuQuantity { get; set; }
         public string OverallResult { get; set; }
         public string ErrorMessage { get; set; }
         public string VisErrorMessage { get; set; }
@@ -60,14 +60,14 @@ namespace GreatechApp.Core.Modal
             UserLvl = string.Empty;
 
             TopVision = string.Empty;
-            VisTotalPrdQty = 0;
-            VisCorrectOrient = 0;
-            VisWrongOrient = 0;
+            VisTotalPrdQty = string.Empty;
+            VisCorrectOrient = string.Empty;
+            VisWrongOrient = string.Empty;
 
             CodeReader = string.Empty;
-            DecodeBatchQuantity = 0;
-            DecodeBoxQuantity = 0;
-            DecodeAccuQuantity = 0;
+            DecodeBatchQuantity = string.Empty;
+            DecodeBoxQuantity = string.Empty;
+            DecodeAccuQuantity = string.Empty;
             OverallResult = string.Empty;
 
             ErrorMessage = string.Empty;

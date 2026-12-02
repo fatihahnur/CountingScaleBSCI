@@ -115,6 +115,30 @@ namespace GreatechApp.Services.Utilities
 
         }
 
+        public bool IsNotDelete(ObservableCollection<TblUser> userCollection, string userID)
+        {
+            try
+            {
+                using (var db = new AppDBContext())
+                {
+                    if (!userCollection.Any(x => x.User_ID == userID))
+                    {
+                        return true;
+                    }
+                    else
+                    {
+                        return false;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Error, MsgText = $"{m_CultureResources.GetStringValue("Database")}, {m_CultureResources.GetStringValue("IsValidEntryCheck")} {m_CultureResources.GetStringValue("Fail")} - {ex.Message}]" });
+                return false;
+            }
+
+        }
+
         public bool EditUser(string userID, string userName, int userLevel, string password)
         {
             try

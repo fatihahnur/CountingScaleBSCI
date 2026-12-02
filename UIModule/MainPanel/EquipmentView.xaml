@@ -93,8 +93,12 @@
                         <Label Content="{Binding Path=Container, Source={StaticResource StringTableODP}}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="50,0,0,0" Foreground="Black"/>
                         <Label Content="{Binding ViewCurrentContainerNumber}" Foreground="{Binding BatchTotalQuantityFG}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="50,0,0,0"/>
                     </WrapPanel>
+
                     <Label Grid.Row="1" Content="{Binding CodeReaderResult}" Foreground="{Binding CdResultFG}" Background="{Binding CdResultBG}" Width="300"  FontWeight="Bold" FontSize="30"
                            VerticalAlignment="Stretch" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Margin="70,0,70,0"/>
+                    <Label Grid.Row="2" Content="{Binding Instructions}" Foreground="Red" Width="600"  FontWeight="Bold" FontSize="30"
+                           VerticalAlignment="Stretch" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Margin="70,0,70,0"/>
+
                     <Image Grid.Row="3" Grid.ColumnSpan="2" Grid.RowSpan="2" Source="{Binding CodeReaderImage}" MaxHeight="350" MaxWidth="500" Stretch="Uniform"/>
                     <Grid Grid.Row="2" VerticalAlignment="Top">
                         <Grid.ColumnDefinitions>
