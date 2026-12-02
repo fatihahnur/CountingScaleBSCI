@@ -11,8 +11,23 @@ namespace GreatechApp.Core.Enums
         PendingResult,
         OK,
         NG,
+        StartLot,
+        EndLot,
         NoBoxDetected,
         Abort,
+        RetryResult,
+        InvalidFormat,
+        ImageException,
+        TriggerVision,
+        ConnectCodeReader,
+        TriggerCodeReader,
+        FailTriggerVision,
+
+        VisConnectionLocked,
+        VisExistingConnection, 
+        VisInvalidLogon,
+        VisNetworkException,
+        VisOtherException,
     }
 
     public enum inspectiontype

@@ -139,6 +139,13 @@ namespace UIModule.MainPanel
             set { SetProperty(ref m_ViewCurrentBoxQuantity, value); }
         }
 
+        private string m_Instructions;
+        public string Instructions
+        {
+            get { return m_Instructions; }
+            set { SetProperty(ref m_Instructions, value); }
+        }
+
         private string m_TriggerLiveVis = "Trigger Live";
         public string TriggerLiveVis
         {
@@ -314,9 +321,12 @@ namespace UIModule.MainPanel
             DataLogCollection.Add(new Datalog(LogMsgType.Info, $"--- {GetStringTableValue("MachName")} : {m_SystemConfig.Machine.EquipName}"));
             DataLogCollection.Add(new Datalog(LogMsgType.Info, $"--- {GetStringTableValue("MachID")} : {m_SystemConfig.Machine.MachineID}"));
 
-            m_EventAggregator.GetEvent<RequestVisionConnectionEvent>().Publish();
-            m_EventAggregator.GetEvent<RequestCodeReaderConnectionEvent>().Publish();
+            //m_EventAggregator.GetEvent<RequestVisionConnectionEvent>().Publish();
+            //m_EventAggregator.GetEvent<RequestCodeReaderConnectionEvent>().Publish();
+
+            //m_EventAggregator.GetEvent<VisionConnectionEvent>().Publish();
             CodeReaderConnStatus = Global.CodeReaderConnStatus;
+            VisionConnStatus = Global.VisionConnStatus;
         }
 
         #endregion
@@ -389,6 +399,9 @@ namespace UIModule.MainPanel
             ViewCurrentBoxQuantity = Global.CurrentBoxQuantity;
             ViewCurrentBatchNumber = Global.CurrentBatchNum;
             CodeReaderResult = Global.CodeReaderResult;
+            Instructions = Global.Instructions;
+
+            Global.Instructions = " ";
 
             if (Global.CodeReaderResult == "OK")
             {
@@ -397,6 +410,13 @@ namespace UIModule.MainPanel
             else if (Global.CodeReaderResult == "NG")
             {
                 CdResultBG = System.Windows.Media.Brushes.Red;
+            }
+            else if (Global.CodeReaderResult == resultstatus.RetryResult.ToString() || Global.CodeReaderResult == resultstatus.InvalidFormat.ToString() || Global.CodeReaderResult == resultstatus.ImageException.ToString()
+                   || Global.CodeReaderResult == resultstatus.TriggerVision.ToString() || Global.CodeReaderResult == resultstatus.ConnectCodeReader.ToString() || Global.CodeReaderResult == resultstatus.TriggerCodeReader.ToString()
+                   || Global.CodeReaderResult == resultstatus.FailTriggerVision.ToString() || Global.CodeReaderResult == resultstatus.VisConnectionLocked.ToString() || Global.CodeReaderResult == resultstatus.VisExistingConnection.ToString() || Global.CodeReaderResult == resultstatus.VisInvalidLogon.ToString()
+                   || Global.CodeReaderResult == resultstatus.VisNetworkException.ToString() || Global.CodeReaderResult == resultstatus.VisOtherException.ToString())
+            {
+                Global.Instructions = "Kindly press end lot to stop triggering...";
             }
             else
             {
@@ -420,9 +440,7 @@ namespace UIModule.MainPanel
         public override void OnValidateLogin(bool IsAuthenticated)
         {
             base.OnValidateLogin(IsAuthenticated);
-            //IsAllowEditMarker = m_AuthService.CurrentUser.UserLevel == ACL.UserLevel.Admin && m_AuthService.CurrentUser.IsAuthenticated ? Visibility.Visible : Visibility.Collapsed;
-            //IsAllowAccessOperator = m_AuthService.CurrentUser.UserLevel == ACL.UserLevel.Operator && m_AuthService.CurrentUser.IsAuthenticated ? Visibility.Visible : Visibility.Collapsed;
-
+         
             if (m_AuthService.CurrentUser.UserLevel == ACL.UserLevel.Operator && m_AuthService.CurrentUser.IsAuthenticated)
             {
                 IsAllowOperator = Visibility.Visible;

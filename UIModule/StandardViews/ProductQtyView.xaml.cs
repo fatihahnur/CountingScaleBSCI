@@ -24,7 +24,6 @@ namespace UIModule.StandardViews
         {
             InitializeComponent();
         }
-
         private void ProductQuantity_RowEditEnding(object sender, DataGridRowEditEndingEventArgs e)
         {
             if (e.EditAction == DataGridEditAction.Commit)

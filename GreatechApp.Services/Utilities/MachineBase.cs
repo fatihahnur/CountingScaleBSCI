@@ -196,5 +196,10 @@ namespace GreatechApp.Services.Utilities
                 return pad;
             }
         }
+
+        public static MessageBoxResult Show(Exception ex)
+        {
+            throw new NotImplementedException();
+        }
     }
 }

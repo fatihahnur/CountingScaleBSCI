@@ -21,6 +21,7 @@ namespace UIModule.StandardViews
         #region Variable 
         public ProductQtyConfig ProductQtyConfig;
         #endregion
+
         #region Properties 
         private string m_TabPageHeader;
         public string TabPageHeader
@@ -88,11 +89,11 @@ namespace UIModule.StandardViews
             ButtonResult dialogResult = m_ShowDialog.Show(DialogIcon.Question, $"{GetDialogTableValue("AskSaveChange")} {datagrid.Name} ?");
             if (dialogResult == ButtonResult.Yes)
             {
-                if(configParam[rowIndex].Description != configParam[rowIndex].PrevDescription)
+                if (configParam[rowIndex].Description != configParam[rowIndex].PrevDescription)
                 {
                     m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = $"{GetStringTableValue("User")} {m_CurrentUser.Username} {GetStringTableValue("Update")} : {configParam[rowIndex].Description}, {GetStringTableValue("PrevValue")} : {configParam[rowIndex].PrevDescription} ; {GetStringTableValue("NewValue")} : {configParam[rowIndex].Description}" });
                 }
-                else if(configParam[rowIndex].Min != configParam[rowIndex].PrevMin)
+                else if (configParam[rowIndex].Min != configParam[rowIndex].PrevMin)
                 {
                     m_EventAggregator.GetEvent<DatalogEntity>().Publish(new DatalogEntity() { MsgType = LogMsgType.Info, MsgText = $"{GetStringTableValue("User")} {m_CurrentUser.Username} {GetStringTableValue("Update")} : {configParam[rowIndex].Description}, {GetStringTableValue("PrevValue")} : {configParam[rowIndex].PrevMin} ; {GetStringTableValue("NewValue")} : {configParam[rowIndex].Min}" });
                 }

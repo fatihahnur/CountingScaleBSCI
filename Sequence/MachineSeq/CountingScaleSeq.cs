@@ -71,14 +71,19 @@ namespace Sequence.MachineSeq
                     {
                         #region Running Routine
                         case SN.Begin:
-                            m_TmrDelay.Time_Out = 0.1f;
+                            m_TmrDelay.Time_Out = 0.6f;
+                            Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Next Sequence:" + SN.TriggerVis.ToString() });
                             m_SeqNum = SN.TriggerVis;
                             break;
 
                         case SN.TriggerVis:
                             if (m_TmrDelay.TimeOut())
                             {
+                                m_TmrDelay.Time_Out = 0.1f;
+                                Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Next Sequence:" + SN.WaitVisionResult.ToString() });
                                 Publisher.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.TopVisionSeq, MachineOpr = MachineOperationType.ProcStart });
+                                Global.VisInspectResult = resultstatus.PendingResult.ToString();
+                                Publisher.GetEvent<TopVisionResultEvent>().Publish();
                                 m_SeqNum = SN.WaitVisionResult;
                             }
                             break;
@@ -86,23 +91,27 @@ namespace Sequence.MachineSeq
                         case SN.WaitVisionResult:
                             if (m_SeqFlag.ProcVisCont)
                             {
+                                Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "ProcVisCont:" + m_SeqFlag.ProcVisCont });
                                 m_SeqFlag.ProcVisCont = false;
-                                
+
                                 switch (m_ContType)
                                 {
                                     case "ReTriggerVis":
-                                        m_TmrDelay.Time_Out = 0.1f;
+                                        m_TmrDelay.Time_Out = 0.6f;
+                                        Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Next Sequence:" + SN.TriggerVis.ToString() });
                                         m_SeqNum = SN.TriggerVis;
                                         break;
 
                                     case "TriggerCodeReader":
-                                        m_TmrDelay.Time_Out = 0.1f;
+                                        m_TmrDelay.Time_Out = 0.6f;
+                                        Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Next Sequence:" + SN.TriggerCodeReader.ToString() });
                                         m_SeqNum = SN.TriggerCodeReader;
                                         break;
                                 }
                             }
                             else if (m_SeqFlag.ProcVisFail)
                             {
+                                Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "ProcVisFail:" + m_SeqFlag.ProcVisFail });
                                 m_SeqFlag.ProcVisFail = false;
 
                                 switch (m_FailType)
@@ -117,14 +126,20 @@ namespace Sequence.MachineSeq
                                         break;
                                 }
                                 m_SeqRsm[(int)RSM.Err] = SN.TriggerVis;
+                                Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Fail Type:" + m_FailType + ", " + "Next Sequence:" + SN.ErrorRoutine.ToString() + ", " + "Resume Sequence:" + m_SeqRsm[(int)RSM.Err].ToString() });
                                 m_SeqNum = SN.ErrorRoutine;
                             }
                             break;
 
                         case SN.TriggerCodeReader:
-                            if (m_TmrDelay.TimeOut())
+                            if (m_TmrDelay.TimeOut() && !Global.CodeReaderBusy)
                             {
+                                Global.CodeReaderBusy = true;
+                                Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Next Sequence:" + SN.WaitCodeReaderResult.ToString() });
                                 Publisher.GetEvent<MachineOperation>().Publish(new SequenceEvent() { TargetSeqName = SQID.CodeReaderSeq, MachineOpr = MachineOperationType.ProcStart });
+                                Global.CodeReaderResult = resultstatus.PendingResult.ToString();
+                                Global.OverallResult = Global.CodeReaderResult;
+                                Publisher.GetEvent<OnCodeReaderEndResultEvent>().Publish();
                                 m_SeqNum = SN.WaitCodeReaderResult;
                             }
                             break;
@@ -132,50 +147,59 @@ namespace Sequence.MachineSeq
                         case SN.WaitCodeReaderResult:
                             if (m_SeqFlag.ProcCodeReaderFail)
                             {
+                                Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "ProcCodeReaderFail:" + m_SeqFlag.ProcCodeReaderFail });
                                 m_SeqFlag.ProcCodeReaderFail = false;
 
                                 switch (m_FailType)
                                 {
                                     case "BatchNotMatch":
-                                        Global.ErrorMsg = ErrorCode.BatchNotMatch.ToString();
-                                        RaiseVerificationError((int)ErrorCode.BatchNotMatch);
                                         m_TmrDelay.Time_Out = 0.1f;
+                                        Global.ErrorMsg = ErrorCode.BatchNotMatch.ToString();
                                         m_SeqRsm[(int)RSM.Err] = SN.TriggerCodeReader;
+                                        RaiseVerificationError((int)ErrorCode.BatchNotMatch);
                                         break;
 
                                     case "BoxQtyNotMatch":
+                                        m_TmrDelay.Time_Out = 0.6f;
                                         Global.ErrorMsg = ErrorCode.BoxQtyNotMatch.ToString();
-                                        RaiseError((int)ErrorCode.BoxQtyNotMatch);
-                                        m_TmrDelay.Time_Out = 0.1f;
                                         m_SeqRsm[(int)RSM.Err] = SN.TriggerVis;
+                                        RaiseError((int)ErrorCode.BoxQtyNotMatch);
                                         break;
 
                                     case "ExceedTotalBatchQty":
-                                        Global.ErrorMsg = ErrorCode.ExceedTotalBatchQty.ToString();
-                                        RaiseVerificationError((int)ErrorCode.ExceedTotalBatchQty);
                                         m_TmrDelay.Time_Out = 0.1f;
+                                        Global.ErrorMsg = ErrorCode.ExceedTotalBatchQty.ToString();
                                         m_SeqRsm[(int)RSM.Err] = SN.TriggerCodeReader;
+                                        RaiseVerificationError((int)ErrorCode.ExceedTotalBatchQty);
                                         break;
                                 }
-
+                                Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Fail Type:" + m_FailType + ", " + "Next Sequence:" + SN.ErrorRoutine.ToString() + ", " + "Resume Sequence:" + m_SeqRsm[(int)RSM.Err].ToString() });
                                 m_SeqNum = SN.ErrorRoutine;
+                                Global.CodeReaderBusy = false;
                             }
                             else if (m_SeqFlag.ProcCodeReaderCont)
                             {
+                                m_TmrDelay.Time_Out = 0.6f;
+                                Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "ProcCodeReaderCont:" + m_SeqFlag.ProcCodeReaderCont + ", " + "Next Sequence:" + SN.TriggerVis.ToString() + ", " + "Current Box Count:" + Global.CurrentBoxCount });
                                 m_SeqFlag.ProcCodeReaderCont = false;
-                                m_TmrDelay.Time_Out = 0.1f;
-                                m_SeqNum = SN.Begin;
+                                m_SeqNum = SN.TriggerVis;
+                                Global.CodeReaderBusy = false;
                             }
+                            else if (m_SeqFlag.EndLotComp)
+                            {
+                                Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "EndLotComp:" + m_SeqFlag.EndLotComp + ", " + "Next Sequence:" + SN.EndLot.ToString() });
+                                m_SeqFlag.EndLotComp = false;
+                                m_SeqNum = SN.EndLot;
+                                Global.CodeReaderBusy = false;
+                            }
+                            // CodeReaderBusy = false;
                             break;
                         #endregion
 
                         #region End Lot
                         case SN.EndLot:
-                            if (m_SeqFlag.EndLotComp)
-                            {
-                                m_SeqFlag.EndLotComp = false;
-                                m_SeqNum = SN.EOS;
-                            }
+                            Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Next Sequence:" + SN.EOS.ToString() });
+                            m_SeqNum = SN.EOS;
                             break;
                         #endregion
 
@@ -185,9 +209,16 @@ namespace Sequence.MachineSeq
                             {
                                 if (m_SeqFlag.ProcContErrRtn)
                                 {
+                                    m_TmrDelay.Time_Out = 0.1f;
+                                    Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "ProcContErrRtn:" + m_SeqFlag.ProcContErrRtn + ", " + "Next Sequence:" + SN.WaitResumeError.ToString() });
                                     m_SeqFlag.ProcContErrRtn = false;
                                     m_SeqNum = SN.WaitResumeError;
-                                    m_TmrDelay.Time_Out = 0.1f;
+                                }
+                                else if (m_SeqFlag.EndLotComp)
+                                {
+                                    Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "EndLotComp:" + m_SeqFlag.EndLotComp + ", " + "Next Sequence:" + SN.EndLot.ToString() });
+                                    m_SeqFlag.EndLotComp = false;
+                                    m_SeqNum = SN.EndLot;
                                 }
                             }
                             break;
@@ -195,9 +226,10 @@ namespace Sequence.MachineSeq
                         case SN.WaitResumeError:
                             if (Global.MachineStatus == MachineStateType.Running)
                             {
+                                m_TmrDelay.Time_Out = 0.1f;
+                                Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Next Sequence:" + m_SeqRsm[(int)RSM.Err].ToString() });
                                 m_SeqNum = m_SeqRsm[(int)RSM.Err];
                                 m_SeqRsm[(int)RSM.Err] = SN.NONE;
-                                m_TmrDelay.Time_Out = 0.1f;
                             }
                             break;
                             #endregion
@@ -218,6 +250,11 @@ namespace Sequence.MachineSeq
         #endregion
 
         #region Events
+        protected override void InitializeData()
+        {
+            base.InitializeData();
+        }
+
         public override void SubscribeSeqEvent()
         {
             Publisher.GetEvent<MachineOperation>().Subscribe(SequenceOperation, filter => filter.TargetSeqName == SeqName);
@@ -251,7 +288,6 @@ namespace Sequence.MachineSeq
                             break;
                         case MachineOperationType.ProcContErrRtn:
                             m_SeqFlag.ProcContErrRtn = true;
-                            m_SeqNum = SN.ErrorRoutine;
                             break;
                         case MachineOperationType.ProcCont:
                             m_SeqNum = SN.Begin;
@@ -264,7 +300,11 @@ namespace Sequence.MachineSeq
 
         public override void StartProduction()
         {
-            m_SeqNum = SN.Begin;
+            if (Global.InitialStart)
+            {
+                Global.InitialStart = false;
+                m_SeqNum = SN.Begin;
+            }
         }
 
         public override void OperationChecking(bool checkopr)

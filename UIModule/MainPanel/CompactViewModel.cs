@@ -537,16 +537,6 @@ namespace UIModule.MainPanel
             IsAllowReset = true;
         }
 
-        public void RecoveryMode()
-        {
-            IsAllowStart = true;
-            IsAllowInit = true; ;
-            IsAllowAutoMode = false;
-            IsAllowDryRun = false;
-            IsAllowStop = false;
-            IsAllowReset = false;
-        }
-
         public void StopMode()
         {
             IsAllowInit = true;
@@ -567,19 +557,6 @@ namespace UIModule.MainPanel
             IsAllowStop = false;
             IsAllowReset = false;
 
-        }
-
-        public void ReadyMode()
-        {
-            IsAllowInit = true;
-            IsAllowAutoMode = true;
-            IsAllowDryRun = true;
-            IsAllowStart = true;
-            IsAllowStop = false;
-            IsAllowReset = false;
-
-            CycleTime = "0";
-            UPH = "0";
         }
         #endregion
 
@@ -609,58 +586,17 @@ namespace UIModule.MainPanel
                 {
                     switch (stateType)
                     {
-                        case MachineStateType.Initializing:
-                            SeqCollection.ToList().ForEach(key => key.StateIcon = GrayIcon);
-                            ShowInitState = Visibility.Visible;
-                            IsLotEntryExpand = false;
-                            break;
-
-                        case MachineStateType.Init_Done:
-                            ShowInitState = Visibility.Visible;
-                            IsLotEntryExpand = true;
-                            break;
-
                         case MachineStateType.Running:
                             ShowInitState = Visibility.Collapsed;
-                            IsLotEntryExpand = false;
-                            break;
-
-                        case MachineStateType.Ready:
-                            IsLotEntryExpand = false;
                             break;
 
                         case MachineStateType.Stopped:
                             break;
 
-                        case MachineStateType.Warning:
-                            break;
-
                         case MachineStateType.Error:
                             break;
 
-                        case MachineStateType.Ending_Lot:
-                            IsLotEntryExpand = false;
-                            break;
-
-                        case MachineStateType.Lot_Ended:
-                            // Update Lot Data
-                            Application.Current.Dispatcher.Invoke(() =>
-                            {
-                                m_SQLOperation.UpdateLotData(Global.LotInitialBatchNo, DateTime.Now, Global.TotalInput, Global.TotalOutput);
-                            });
-                            IsLotEntryExpand = true;
-                            break;
-
                         case MachineStateType.Idle:
-                            break;
-
-                        case MachineStateType.InitFail:
-                            break;
-
-                        case MachineStateType.ReInit:
-                            break;
-
-                        case MachineStateType.CriticalAlarm:
                             break;
                     }
                 }
@@ -703,30 +639,6 @@ namespace UIModule.MainPanel
         {
             switch (state)
             {
-                case MachineStateType.Ready:
-                    Global.MachineStatus = MachineStateType.Ready;
-                    ReadyMode();
-                    EquipStateIcon = GreenIcon;
-                    EquipStatus = "Ready";
-                    break;
-
-                case MachineStateType.Initializing:
-                    Global.MachineStatus = MachineStateType.Initializing;
-                    IsAllowInit = false;
-                    IsAllowStart = false;
-                    IsAllowDryRun = true;
-                    IsEndingLot = false;
-                    EquipStateIcon = GreenIcon;
-                    EquipStatus = "Initializing";
-                    break;
-
-                case MachineStateType.Init_Done:
-                    Global.MachineStatus = MachineStateType.Init_Done;
-                    IsAllowInit = true;
-                    EquipStateIcon = GreenIcon;
-                    EquipStatus = "InitDone";
-                    break;
-
                 case MachineStateType.Running:
                     ProductionMode();
                     EquipStateIcon = GreenIcon;
@@ -745,38 +657,11 @@ namespace UIModule.MainPanel
                     EquipStatus = "Stopped";
                     break;
 
-                case MachineStateType.Warning:
-                    Global.MachineStatus = MachineStateType.Warning;
-                    ProductionMode();
-                    EquipStateIcon = YellowIcon;
-                    EquipStatus = "Warning";
-                    break;
-
                 case MachineStateType.Error:
                     Global.MachineStatus = MachineStateType.Error;
                     ErrorMode();
                     EquipStateIcon = RedIcon;
                     EquipStatus = "Error";
-                    break;
-
-                case MachineStateType.Ending_Lot:
-                    Global.MachineStatus = MachineStateType.Running;
-                    IsEndingLot = true;
-                    if (EquipStatus == "Stopped")
-                    {
-                        ApplicationCommands.OperationCommand.Execute("Start");
-                    }
-                    ProductionMode();
-                    EquipStateIcon = GreenIcon;
-                    EquipStatus = "LotEnding";
-                    break;
-
-                case MachineStateType.Lot_Ended:
-                    Global.MachineStatus = MachineStateType.Lot_Ended;
-                    IsEndingLot = false;
-                    IdleMode();
-                    EquipStateIcon = GrayIcon;
-                    EquipStatus = "LotEnded";
                     break;
 
                 case MachineStateType.Idle:
@@ -787,37 +672,6 @@ namespace UIModule.MainPanel
                         EquipStateIcon = GrayIcon;
                         EquipStatus = "Idle";
                     }
-                    break;
-
-                case MachineStateType.Recovery:
-                    if (Global.MachineStatus != MachineStateType.CriticalAlarm && Global.MachineStatus != MachineStateType.Initializing && Global.MachineStatus != MachineStateType.InitFail)
-                    {
-                        Global.MachineStatus = MachineStateType.Recovery;
-                        RecoveryMode();
-                        EquipStateIcon = GreenIcon;
-                        EquipStatus = "Recovering";
-                    }
-                    break;
-
-                case MachineStateType.CriticalAlarm:
-                    Global.MachineStatus = MachineStateType.CriticalAlarm;
-                    IdleMode();
-                    EquipStateIcon = RedIcon;
-                    EquipStatus = "CriticalError";
-                    break;
-
-                case MachineStateType.InitFail:
-                    Global.MachineStatus = MachineStateType.InitFail;
-                    IdleMode();
-                    EquipStateIcon = RedIcon;
-                    EquipStatus = "InitFail";
-                    break;
-
-                case MachineStateType.ReInit:
-                    Global.MachineStatus = MachineStateType.ReInit;
-                    IdleMode();
-                    EquipStateIcon = GrayIcon;
-                    EquipStatus = "ReInit";
                     break;
             }
         }

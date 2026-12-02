@@ -15,6 +15,7 @@ namespace GreatechApp.Core.Interface
         bool DeleteUser(string userID);
         bool EditUser(string userID, string userName, int userLevel, string password);
         bool IsValidEntry(ObservableCollection<TblUser> userCollection, string userID);
+        bool IsNotDelete(ObservableCollection<TblUser> userCollection, string userID);
         bool UpdateAcessControl(TblAccessControl selectedAccessCtrl);
 
         // Lot Entry

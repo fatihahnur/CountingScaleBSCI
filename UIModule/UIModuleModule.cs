@@ -4,7 +4,6 @@ using Prism.Modularity;
 using Prism.Regions;
 using UIModule.MainPanel;
 using UIModule.StandardViews;
-using UIModule.RecipeViews;
 using UIModule.StationViews;
 using DialogManager.Login;
 using DialogManager.Message;
@@ -55,10 +54,6 @@ namespace UIModule
             containerRegistry.RegisterDialog<ErrVerificationView, ErrVerificationViewModel>();
             containerRegistry.RegisterDialog<ForcedEndLotView, ForcedEndLotViewModel>();
             containerRegistry.RegisterDialog<NormalEndLotView, NormalEndLotViewModel>();
-
-            // Recipe Views
-            containerRegistry.RegisterForNavigation<RecipeView>();
-
         }
     }
 }

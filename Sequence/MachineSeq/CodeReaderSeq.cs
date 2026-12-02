@@ -56,11 +56,13 @@ namespace Sequence.MachineSeq
                     {
                         #region Running Routine
                         case SN.BeginCodeReader:
+                            Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Next Sequence:" + SN.TriggerCodeReader.ToString() });
                             m_SeqNum = SN.TriggerCodeReader;
                             break;
 
                         case SN.TriggerCodeReader:
                             CodeReader.TriggerCodeReader();
+                            Publisher.GetEvent<DatalogEntity>().Publish(new DatalogEntity { MsgType = LogMsgType.Info, MsgText = "Sequence:" + m_SeqNum + ", " + "Next Sequence:" + SN.EOS.ToString() });
                             m_SeqNum = SN.EOS;
                             break;
                             #endregion

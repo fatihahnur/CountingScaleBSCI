@@ -80,6 +80,8 @@ namespace Sequence
 
         public int TotalFail = 0;
 
+        //public bool CodeReaderBusy = false;
+
         protected bool InitialStart = true;
 
         private Dictionary<object, object> m_IOTbl = new Dictionary<object, object>();
@@ -501,6 +503,11 @@ namespace Sequence
         internal virtual void TCPIPMsg(TCPIPMsg tcpMsg)
         {
 
+        }
+
+        protected virtual void InitializeData()
+        {
+            InitialStart = true;
         }
 
         protected virtual void InitData()

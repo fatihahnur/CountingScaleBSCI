@@ -80,6 +80,7 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="250"/>
                     </Grid.RowDefinitions>
 
@@ -90,7 +91,8 @@
                     </WrapPanel>
                     <Label Grid.Row="1" Content="{Binding CodeReaderResult}" Foreground="{Binding CdResultFG}" Background="{Binding CdResultBG}" Width="600" Height="180" FontWeight="Bold" FontSize="60"
                            VerticalAlignment="Stretch" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Margin="75,2,70,0"/>
-                   
+                    <Label Grid.Row="2" Content="{Binding Instructions}" Foreground="Red" Width="600"  FontWeight="Bold" FontSize="30"
+                           VerticalAlignment="Stretch" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Margin="70,0,70,0"/>
                 </Grid>
             </GroupBox>
         </Grid>

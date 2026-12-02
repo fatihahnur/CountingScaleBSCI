@@ -278,16 +278,6 @@
       <DependentUpon>CylinderIO.xaml</DependentUpon>
     </Compile>
     <Compile Include="Resources\Controls\TextBoxEnterKeyUpdateBehavior.cs" />
-    <Compile Include="Resources\DialogTable.zh-Hans.Designer.cs">
-      <DependentUpon>DialogTable.zh-Hans.resx</DependentUpon>
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-    </Compile>
-    <Compile Include="Resources\DialogTable.zh-Hant.Designer.cs">
-      <DependentUpon>DialogTable.zh-Hant.resx</DependentUpon>
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-    </Compile>
     <Compile Include="Resources\DialogTable.Designer.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
@@ -296,40 +286,10 @@
     <Compile Include="Resources\Controls\InputIcon.xaml.cs">
       <DependentUpon>InputIcon.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Resources\InputTable.zh-Hant.Designer.cs">
-      <DependentUpon>InputTable.zh-Hant.resx</DependentUpon>
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-    </Compile>
-    <Compile Include="Resources\InputTable.zh-Hans.Designer.cs">
-      <DependentUpon>InputTable.zh-Hans.resx</DependentUpon>
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-    </Compile>
     <Compile Include="Resources\InputTable.Designer.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
       <DependentUpon>InputTable.resx</DependentUpon>
-    </Compile>
-    <Compile Include="Resources\OutputTable.zh-Hant.Designer.cs">
-      <DependentUpon>OutputTable.zh-Hant.resx</DependentUpon>
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-    </Compile>
-    <Compile Include="Resources\OutputTable.zh-Hans.Designer.cs">
-      <DependentUpon>OutputTable.zh-Hans.resx</DependentUpon>
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-    </Compile>
-    <Compile Include="Resources\StringTable.zh-Hant.Designer.cs">
-      <DependentUpon>StringTable.zh-Hant.resx</DependentUpon>
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
-    </Compile>
-    <Compile Include="Resources\StringTable.zh-Hans.Designer.cs">
-      <DependentUpon>StringTable.zh-Hans.resx</DependentUpon>
-      <AutoGen>True</AutoGen>
-      <DesignTime>True</DesignTime>
     </Compile>
     <Compile Include="Resources\StringTable.Designer.cs">
       <DependentUpon>StringTable.resx</DependentUpon>
@@ -452,46 +412,14 @@
     </Page>
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Resources\DialogTable.zh-Hans.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>DialogTable.zh-Hans.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Resources\DialogTable.zh-Hant.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>DialogTable.zh-Hant.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
     <EmbeddedResource Include="Resources\DialogTable.resx">
       <Generator>PublicResXFileCodeGenerator</Generator>
       <LastGenOutput>DialogTable.Designer.cs</LastGenOutput>
       <SubType>Designer</SubType>
     </EmbeddedResource>
-    <EmbeddedResource Include="Resources\InputTable.zh-Hant.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>InputTable.zh-Hant.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Resources\InputTable.zh-Hans.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>InputTable.zh-Hans.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
     <EmbeddedResource Include="Resources\InputTable.resx">
       <Generator>PublicResXFileCodeGenerator</Generator>
       <LastGenOutput>InputTable.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Resources\OutputTable.zh-Hant.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>OutputTable.zh-Hant.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Resources\OutputTable.zh-Hans.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>OutputTable.zh-Hans.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Resources\StringTable.zh-Hant.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>StringTable.zh-Hant.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <EmbeddedResource Include="Resources\StringTable.zh-Hans.resx">
-      <Generator>PublicResXFileCodeGenerator</Generator>
-      <LastGenOutput>StringTable.zh-Hans.Designer.cs</LastGenOutput>
     </EmbeddedResource>
     <EmbeddedResource Include="Resources\StringTable.resx">
       <Generator>PublicResXFileCodeGenerator</Generator>

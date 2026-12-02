@@ -1,4 +1,5 @@
-﻿using GreatechApp.Core;
+﻿using ConfigManager;
+using GreatechApp.Core;
 using GreatechApp.Core.Command;
 using GreatechApp.Core.Enums;
 using GreatechApp.Core.Events;
@@ -21,6 +22,7 @@ namespace UIModule.MainPanel
     {
         private Thread EStopWinThread;
         private EStopView eStopView;
+        private ResultsDatalog m_resultsDatalog = new ResultsDatalog();
 
         public const string GrayIcon = "/GreatechApp.Core;component/Icon/GrayIcon.png";
         public const string GreenIcon = "/GreatechApp.Core;component/Icon/GreenIcon.png";
@@ -254,6 +256,8 @@ namespace UIModule.MainPanel
 
             m_EventAggregator.GetEvent<MachineState>().Subscribe(OnMachineStateChange);
             m_EventAggregator.GetEvent<BoxChecking>().Subscribe(OnBoxChecking);
+            m_EventAggregator.GetEvent<RetryChecking>().Subscribe(OnRetryChecking);
+
 
             ApplicationCommands.OperationCommand.RegisterCommand(OperationCommand);
 
@@ -275,8 +279,6 @@ namespace UIModule.MainPanel
             EquipStatus = "Idle";
             m_EventAggregator.GetEvent<MachineState>().Publish(Global.MachineStatus);
         }
-
-
 
         #region System Clock
         public string SysDate { get; private set; }
@@ -318,6 +320,14 @@ namespace UIModule.MainPanel
                 IsAllowStart = false;
                 IsAllowStop = true;
             }
+            else if (Global.CodeReaderResult == resultstatus.RetryResult.ToString() || Global.CodeReaderResult == resultstatus.InvalidFormat.ToString() || Global.CodeReaderResult == resultstatus.ImageException.ToString()
+                    || Global.CodeReaderResult == resultstatus.TriggerVision.ToString() || Global.CodeReaderResult == resultstatus.ConnectCodeReader.ToString() || Global.CodeReaderResult == resultstatus.TriggerCodeReader.ToString()
+                    || Global.CodeReaderResult == resultstatus.FailTriggerVision.ToString() || Global.CodeReaderResult == resultstatus.VisConnectionLocked.ToString() || Global.CodeReaderResult == resultstatus.VisExistingConnection.ToString() || Global.CodeReaderResult == resultstatus.VisInvalidLogon.ToString()
+                    || Global.CodeReaderResult == resultstatus.VisNetworkException.ToString() || Global.CodeReaderResult == resultstatus.VisOtherException.ToString())
+            {
+                IsAllowStart = false;
+                IsAllowStop = true;
+            }
             else
             {
                 IsAllowStart = false;
@@ -341,13 +351,6 @@ namespace UIModule.MainPanel
             IsAllowStart = true;
             IsAllowStop = false;
         }
-
-        public void ReadyMode()
-        {
-            IsAllowStart = true;
-            IsAllowStop = false;
-        }
-
         #endregion
 
         #region Event
@@ -357,6 +360,7 @@ namespace UIModule.MainPanel
             {
                 case MachineStateType.Running:
                     OnBoxChecking();
+                    OnRetryChecking();
                     EquipStateIcon = GreenIcon;
 
                     if (IsEndingLot)
@@ -389,6 +393,12 @@ namespace UIModule.MainPanel
         {
             ProductionMode();
         }
+
+        private void OnRetryChecking()
+        {
+            ProductionMode();
+        }
+
         public override void OnValidateLogin(bool IsAuthenticated)
         {
             if (IsAuthenticated)
@@ -546,12 +556,6 @@ namespace UIModule.MainPanel
                 m_ShowDialog.Show(DialogIcon.Error, m_TCPIP.clientSockets[tcp.ID].Name + " " + GetDialogTableValue("FailReconnect"));
 
         }
-        void RaiseEndLotPopup()
-        {
-            m_DialogService.ShowDialog(DialogList.ForcedEndLotView.ToString(),
-                                      new DialogParameters($"message={""}"),
-                                      null);
-        }
 
         protected virtual void CloseDialog(string parameter)
         {
@@ -582,8 +586,11 @@ namespace UIModule.MainPanel
         private void StartOperation()
         {
             IsAllowStart = false;
+            Global.InitialStart = true;
+            Global.FirstStart = false;
             m_EventAggregator.GetEvent<MachineState>().Publish(MachineStateType.Running);
         }
+
         #endregion
     }
 }
